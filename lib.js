@@ -29,9 +29,9 @@ const KB = {
     return path ? `${base}/blob/${[...branch.split("/"), ...path.split("/")].map(encodeURIComponent).join("/")}` : base;
   },
   FOLDER: "k-bigdataPortal/기초350/Java", // 350제 Java 기본 폴더
-  // 기본 이름: JAVA-030 → Main030, 실기 SQL 은 Query019
-  idName(id, ext) {
-    return (ext === "sql" ? "Query" : "Main") + (String(id).match(/\d+$/)?.[0] || "");
+  // 기본 이름: JAVA-030 → Main030
+  idName(id) {
+    return "Main" + (String(id).match(/\d+$/)?.[0] || "");
   },
   // 이미 있는 이름이면 _2, _3 … 을 붙임 (윈도우에서 clone 하므로 대소문자는 같은 이름으로 봄)
   freeName(name, names) {
@@ -68,9 +68,8 @@ const KB = {
     const [dir, ext] = known[prefix] || [prefix, "txt"];
     return { dir, ext };
   },
-  // 설정 폴더(Java 용) 옆에 언어별 폴더: …/기초350/Java → …/기초350/C. 실기 SQL 은 고정
+  // 설정 폴더(Java 용) 옆에 언어별 폴더: …/기초350/Java → …/기초350/C
   folderFor(folder, id, ext) {
-    if (ext === "sql") return "k-bigdataPortal/정보처리실기/SQL";
     const { dir } = KB.lang(id);
     if (dir === "Java") return folder;
     return [folder.replace(/(^|\/)Java$/i, ""), dir].filter(Boolean).join("/");

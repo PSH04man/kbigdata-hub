@@ -8,6 +8,8 @@
 
 학과 코딩 포털의 문제 풀이를 내 저장소에 바로 쌓아 주는 크롬 확장프로그램
 
+**학과 통합 포털의 공식 확장프로그램** · [포털 안내 페이지](https://portal.k-bigdata.kr/k-bigdata-hub.html)
+
 ![Manifest V3](https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4?logo=googlechrome&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black)
 ![No dependencies](https://img.shields.io/badge/dependencies-0-2ea44f)
@@ -26,14 +28,12 @@
 
 ```text
 k-bigdataPortal/
-├─ 기초350/
-│  ├─ Java/
-│  │  └─ JAVA-030. 삼각형 성립 여부/
-│  │     ├─ Main030.java
-│  │     └─ README.md
-│  ├─ C/ · Python/ · Ubuntu/
-└─ 정보처리실기/
-   └─ SQL/
+└─ 기초350/
+   ├─ Java/
+   │  └─ JAVA-030. 삼각형 성립 여부/
+   │     ├─ Main030.java
+   │     └─ README.md
+   └─ C/ · Python/ · Ubuntu/
 ```
 
 ## 지원하는 문제
@@ -41,8 +41,6 @@ k-bigdataPortal/
 | 문제 | 올라가나요 |
 |---|---|
 | 기초 코딩 350제 (Java · C · Python · Ubuntu) | ✅ 언어별 폴더 |
-| 정보처리 실기 — SQL 작성 | ✅ `정보처리실기/SQL/` |
-| 정보처리 실기 — 답만 적는 문제 (실행결과, 빈칸 등) | ❌ 올리지 않는다고 알려 줍니다 |
 
 ## 기능
 

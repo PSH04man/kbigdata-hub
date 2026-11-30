@@ -4,7 +4,7 @@
 K-BigData Hub
 
 ## 요약 (132자 이내)
-포털 코딩 350제(Java·C·Python·Ubuntu)·실기 SQL에서 '맞혔어요'를 누르면 내 답을 GitHub에 올립니다.
+포털 코딩 350제(Java·C·Python·Ubuntu)에서 '맞혔어요'를 누르면 내 답을 GitHub에 올립니다.
 
 ## 카테고리
 도구 (Tools) — 또는 교육 (Education)
@@ -17,7 +17,7 @@ K-BigData 포털에서 푼 코드를 내 GitHub에 올려 줍니다.
 '맞혔어요'만 누르면 됩니다. 코드를 복사해 파일을 만들 필요가 없습니다.
 
 ● 되는 문제
-기초 코딩 350제(Java, C, Python, Ubuntu), 정보처리 실기 SQL 작성
+기초 코딩 350제(Java, C, Python, Ubuntu)
 
 ● 올라가는 것
 문제마다 폴더 하나가 생기고, 내 답과 README가 들어갑니다.
@@ -36,7 +36,7 @@ K-BigData 포털에서 푼 코드를 내 GitHub에 올려 줍니다.
 ## 권한 사유 (심사 양식의 "권한 정당성" 칸)
 - storage: 토큰·설정·문제별 파일 이름을 브라우저에 저장
 - host https://api.github.com/*: 사용자의 저장소에 코드 파일 업로드
-- content script https://portal.k-bigdata.kr/coding.html*, practical.html*: 문제 번호·제목·작성한 답을 읽고 '맞혔어요' 클릭을 감지
+- content script https://portal.k-bigdata.kr/coding.html*: 문제 번호·제목·작성한 답을 읽고 '맞혔어요' 클릭을 감지
 - 원격 코드 사용: 없음
 
 ## 단일 목적 설명

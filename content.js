@@ -1,32 +1,16 @@
 // '맞혔어요' 클릭을 잡아서 이름을 정하고 background 로 넘긴다
-const SKIP = "답만 적는 유형이라 GitHub에 올리지 않았어요. 실기는 SQL 작성 문제만 올려요.";
 const CHANGED = "포털 화면이 바뀌어서 문제 정보를 못 찾았어요. 확장프로그램 업데이트가 필요해요.";
 const STALE = "확장프로그램이 새로고침(업데이트)됐어요. 이 페이지를 새로고침한 뒤 다시 해 주세요.";
 const BAD_NAME = "이름에는 글자·숫자·_ 만 쓸 수 있고 숫자로 시작할 수 없어요.";
 const stale = () => !chrome.runtime?.id && (card.show({ head: "새로고침이 필요해요", text: STALE, tone: "err" }), true); // 확장이 갈리면 옛 탭은 먹통
-const practical = () => location.pathname?.endsWith("/practical.html");
 // isTrusted: 사람이 누른 클릭만 (페이지 스크립트가 만든 클릭으로는 올리지 않음)
-document.addEventListener("click", e => e.isTrusted && handle(practical() ? sqlAnswer(e) : codingAnswer(e)), true);
+document.addEventListener("click", e => e.isTrusted && handle(codingAnswer(e)), true);
 
 function handle(found) {
   if (!found || stale()) return;
-  if (found.skip) return card.show({ text: SKIP });
   if (found.broken) return card.show({ head: "올릴 수 없어요", text: CHANGED, tone: "err" });
   if (!found.code.trim()) return card.show({ text: "작성한 답이 없어서 올리지 않았어요." });
   solved(found);
-}
-
-// 실기: 직접 쓰는 SQL 작성 문제만 올림 (rows=7 이 SQL 작성 유형). 다른 유형은 안 올린다고 알려 줌
-function sqlAnswer(e) {
-  if (e.target.closest?.('.study-review [data-grade="correct"]')) return readSql();
-}
-
-function readSql() {
-  const answer = document.querySelector("#my-answer");
-  if (answer && !answer.matches('textarea[rows="7"]')) return { skip: true };
-  const id = new URL(location.href).searchParams.get("id");
-  if (!answer || !id) return;
-  return { id, title: document.querySelector("#solve-title")?.textContent.trim() || id, code: answer.value, ext: "sql" };
 }
 
 // 350제. 포털이 요소 이름을 바꿔도 견디게 예비 단서를 둠: 버튼 글자, 주소의 ?id=, 포털이 저장한 임시 답안
@@ -51,8 +35,7 @@ function readCoding() {
 function syncUploadButton() {
   for (const review of document.querySelectorAll(".study-review")) {
     const box = review.parentElement;
-    const show = review.querySelector('[data-grade="correct"][aria-pressed="true"]')
-      && (!practical() || document.querySelector('textarea#my-answer[rows="7"]'));
+    const show = review.querySelector('[data-grade="correct"][aria-pressed="true"]');
     let row = review.querySelector(":scope > .kb-hub-row");
     let upload = row?.querySelector("kb-hub-upload");
     let again = row?.querySelector(".kb-hub-again");
@@ -60,9 +43,9 @@ function syncUploadButton() {
     if (!show) upload?.remove();
     else upload ||= uploadButton();
     // 350제는 채점 직후엔 포털 '다시 풀기'가 없어서 그동안만 대신할 버튼을 둠
-    if (!show || retry || practical()) again?.remove();
+    if (!show || retry) again?.remove();
     else again ||= againButton(box);
-    const wanted = [retry || (show && !practical() && again), show && upload].filter(Boolean);
+    const wanted = [retry || (show && again), show && upload].filter(Boolean);
     if (!wanted.length) { row?.remove(); continue; }
     if (!row) { addStyle(); row = document.createElement("div"); row.className = "kb-hub-row"; review.append(row); }
     retry?.classList.add("kb-hub-retry");
@@ -117,7 +100,7 @@ function uploadButton() {
     button:focus-visible { outline: 2px solid #173b80; outline-offset: 2px; }
   </style><button type="button">GitHub에 올리기</button>`;
   root.querySelector("button").onclick = () => {
-    const found = practical() ? readSql() : readCoding();
+    const found = readCoding();
     handle(found && { ...found, again: true });
   };
   return host;
@@ -138,7 +121,7 @@ function solved(found, url = location.href) {
     card.show({ text: "GitHub 확인 중…", keep: true });
     const names = (await chrome.runtime.sendMessage({ type: "existingNames", id, title, ext }).catch(() => null))?.names || [];
     const old = names.at(-1);
-    let name = KB.freeName(old || KB.idName(id, ext), names), replace;
+    let name = KB.freeName(old || KB.idName(id), names), replace;
     // 이미 올린 풀이가 있으면 덮어쓸지 추가할지 골라야 해서, 설정과 상관없이 물어봄
     if (cfg.askFirst || note || old) {
       const typed = await card.ask({ id, title, folder: KB.folderFor(cfg.folder, id, ext), name, ext, old, note });

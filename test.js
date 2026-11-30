@@ -51,8 +51,6 @@ assert.strictEqual(KB.fileName("../x", "sh"), null);
 assert.ok(KB.friendly("Failed to fetch").includes("인터넷"));
 assert.strictEqual(KB.friendly("GitHub 401: x"), "GitHub 401: x");
 assert.ok(KB.readme({ id: "J-1", title: "a<b>c", url: "u", name: "n", date: "d" }).startsWith("# [J-1] a\\<b\\>c"));
-assert.strictEqual(KB.idName("R-SQL-0019", "sql"), "Query0019");
-assert.strictEqual(KB.folderFor("x/Java", "R-SQL-0019", "sql"), "k-bigdataPortal/정보처리실기/SQL");
 assert.strictEqual(KB.freeName("Main003", []), "Main003");
 assert.strictEqual(KB.freeName("Main003", ["main003"]), "Main003_2");
 assert.strictEqual(KB.freeName("Main003_2", ["Main003", "Main003_2"]), "Main003_3");
