@@ -30,8 +30,16 @@ const KB = {
   },
   FOLDER: "k-bigdataPortal/기초350/Java", // 350제 Java 기본 폴더
   // 기본 이름: JAVA-030 → Main030, SQL-030 → Query030 (Main 은 Java 클래스 이름에서 온 것이라 SQL 엔 안 맞음)
-  idName(id, ext) {
-    return (ext === "sql" ? "Query" : "Main") + (String(id).match(/\d+$/)?.[0] || "");
+  // rule(사람이 고쳐 적은 규칙)이 있으면 그 앞글자·자릿수로: Java03 으로 올렸으면 다음은 Java04
+  idName(id, ext, rule) {
+    const num = String(id).match(/\d+$/)?.[0] || "";
+    if (rule && num) return rule.prefix + String(+num).padStart(rule.width, "0");
+    return (ext === "sql" ? "Query" : "Main") + num;
+  },
+  // 적은 이름이 '글자 + 이 문제 번호' 꼴이면 그 규칙, 아니면 null (Main003_2·삼각형 같은 한 번짜리 이름은 규칙이 아님)
+  nameRule(name, id) {
+    const m = String(name).match(/^(\D*)(\d+)$/), num = String(id).match(/\d+$/)?.[0];
+    return m && num && +m[2] === +num ? { prefix: m[1], width: m[2].length } : null;
   },
   // 이미 있는 이름이면 _2, _3 … 을 붙임 (윈도우에서 clone 하므로 대소문자는 같은 이름으로 봄)
   freeName(name, names) {

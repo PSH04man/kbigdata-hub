@@ -149,7 +149,7 @@ function solved(found, url = location.href) {
   const note = draft ? "화면에서 코드를 못 읽어, 포털에 임시 저장된 답을 올려요. 최신이 아닐 수 있어요."
     : again ? "지금 화면에 있는 코드를 올려요. 포털 풀이 기록은 바뀌지 않아요."
     : edited ? "채점에 통과한 코드를 올려요. 그 뒤에 고친 내용은 다시 실행해야 올라가요." : "";
-  chrome.storage.local.get({ askFirst: true, withProblem: true, folder: KB.FOLDER, theme: "" }, async cfg => {
+  chrome.storage.local.get({ askFirst: true, withProblem: true, folder: KB.FOLDER, theme: "", naming: {} }, async cfg => {
     card.theme(cfg.theme);
     card.show({ text: "GitHub 확인 중…", keep: true });
     const had = await chrome.runtime.sendMessage({ type: "existingNames", id, title, ext, code }).catch(() => null);
@@ -162,7 +162,7 @@ function solved(found, url = location.href) {
     if (had?.same) return card.show({ head: "이미 올라가 있어요", path: had.same.path, url: had.same.url });
     const names = had?.names || [];
     const old = names.at(-1);
-    let name = KB.freeName(old || KB.idName(id, ext), names), replace;
+    let name = KB.freeName(old || KB.idName(id, ext, cfg.naming[ext]), names), replace;
     // 이미 올린 풀이가 있으면 덮어쓸지 추가할지 골라야 해서, 설정과 상관없이 물어봄
     if (cfg.askFirst || note || old) {
       const typed = await card.ask({ id, title, folder: KB.folderFor(cfg.folder, id, ext), name, ext, old, note });
@@ -171,6 +171,8 @@ function solved(found, url = location.href) {
       name = KB.fileName(typed.name, ext);
       const problemText = !name ? BAD_NAME : KB.clash(name, replace, names) ? `${name}.${ext} 은 다른 풀이 파일이에요. 다른 이름을 적어 주세요.` : "";
       if (problemText) return card.show({ text: problemText, tone: "err", action: ["다시 입력", () => stale() || solved(found, url)] });
+      const rule = KB.nameRule(name, id); // 고쳐 적은 이름 규칙은 언어별로 기억해 다음 문제에도 (Java03 → Java04)
+      if (rule) chrome.storage.local.set({ naming: { ...cfg.naming, [ext]: rule } });
     }
     send({ id, code, title, name, url, ext, replace, problem: cfg.withProblem ? problem : null });
   });

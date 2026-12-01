@@ -8,6 +8,15 @@ assert.strictEqual(KB.idName("JAVA-031"), "Main031");
 assert.strictEqual(KB.idName("X"), "Main");
 assert.strictEqual(KB.idName("SQL-030", "sql"), "Query030");
 assert.strictEqual(KB.idName("C-003", "c"), "Main003");
+// 고쳐 적은 이름 규칙: Java03 으로 올리면 다음 문제는 Java04, 세 자리 번호는 그대로
+assert.strictEqual(JSON.stringify(KB.nameRule("Java03", "JAVA-003")), '{"prefix":"Java","width":2}');
+assert.strictEqual(KB.idName("JAVA-004", "java", KB.nameRule("Java03", "JAVA-003")), "Java04");
+assert.strictEqual(KB.idName("JAVA-100", "java", KB.nameRule("Java03", "JAVA-003")), "Java100");
+assert.strictEqual(KB.idName("JAVA-004", "java", KB.nameRule("Main003", "JAVA-003")), "Main004");
+assert.strictEqual(KB.idName("X", "java", { prefix: "Java", width: 2 }), "Main");
+assert.strictEqual(KB.nameRule("Main003_2", "JAVA-003"), null); // 두 번째 풀이 이름
+assert.strictEqual(KB.nameRule("삼각형", "JAVA-003"), null);
+assert.strictEqual(KB.nameRule("Java04", "JAVA-003"), null); // 번호가 이 문제 것이 아님
 assert.strictEqual(KB.renameClass("import x;\npublic class Main {\n}", "Tri"), "import x;\npublic class Tri {\n}");
 assert.strictEqual(KB.renameClass("class A {}", "Tri"), "class A {}");
 assert.strictEqual(Buffer.from(KB.base64("한글 a"), "base64").toString(), "한글 a");

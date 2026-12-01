@@ -31,23 +31,27 @@ chrome.storage.local.get(fields, cfg => {
   if (!KB.normRepo(cfg.repo)) document.querySelector("details").open = true;
   for (const k in fields) $(k)[typeof fields[k] === "boolean" ? "checked" : "value"] = cfg[k];
 });
+const read = k => typeof fields[k] === "boolean" ? $(k).checked : k === "folder" ? $(k).value.trim().replace(/^\/+|\/+$/g, "") : $(k).value.trim();
 // 스위치는 누르는 즉시 저장 ('저장하기'를 안 누르고 창을 닫아도 적용되게)
-for (const k in fields) if (typeof fields[k] === "boolean") $(k).onchange = () => chrome.storage.local.set({ [k]: $(k).checked }, () => showStatus("저장했어요"));
+// 글자 칸도 적는 즉시 저장: 이 창은 다른 곳을 누르면 닫혀서, 토큰만 넣고 저장소 이름을 보러 가도 남아 있어야 함
+for (const k in fields) {
+  if (typeof fields[k] === "boolean") $(k).onchange = () => chrome.storage.local.set({ [k]: read(k) }, () => showStatus("저장했어요"));
+  else $(k).oninput = () => chrome.storage.local.set({ [k]: read(k) });
+}
 $("save").onclick = () => {
   const cfg = {};
-  for (const k in fields) cfg[k] = typeof fields[k] === "boolean" ? $(k).checked : $(k).value.trim();
-  cfg.folder = cfg.folder.replace(/^\/+|\/+$/g, "");
-  // 잘못 넣은 값은 저장 전에 알려 줌 (올릴 때가 아니라 지금)
+  for (const k in fields) cfg[k] = read(k);
+  // 잘못 넣은 값은 지금 알려 줌 (올릴 때가 아니라)
   const problem =
-    !cfg.token !== !cfg.repo ? "토큰과 저장소를 둘 다 넣어 주세요." :
     cfg.token && !KB.isKey(cfg.token) ? "GitHub 토큰에 한글이나 공백이 섞여 있어요. 토큰만 다시 복사해 넣어 주세요." :
     cfg.repo && !KB.normRepo(cfg.repo) ? "저장소는 '아이디/저장소' 형식으로 넣어 주세요. (예: hong/codingTest)" : "";
   if (problem) return showStatus(problem, true);
   if (cfg.repo) $("repo").value = cfg.repo = KB.normRepo(cfg.repo);
-  chrome.storage.local.set(cfg, () => { showRepo(cfg.repo); showStatus("저장했어요"); });
+  const todo = !cfg.token !== !cfg.repo && (cfg.token ? "저장소" : "GitHub 토큰"); // 하나만 넣어도 저장은 하고, 남은 것을 알려 줌
+  chrome.storage.local.set(cfg, () => { showRepo(cfg.repo); showStatus(todo ? `저장했어요. ${todo}도 넣어야 올릴 수 있어요.` : "저장했어요", false, todo); });
 };
-function showStatus(text, err) {
+function showStatus(text, err, keep) {
   $("status").textContent = text;
   $("status").style.color = err ? "var(--red)" : "";
-  if (!err) setTimeout(() => $("status").textContent = "", 2000);
+  if (!err && !keep) setTimeout(() => $("status").textContent = "", 2000);
 };
