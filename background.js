@@ -1,5 +1,9 @@
 importScripts("lib.js");
 
+// 처음 설치하면 안내 사이트를 한 번 엶 (업데이트 때는 열지 않음). tabs.create 는 권한이 필요 없음
+const GUIDE = "https://psh04man.github.io/kbigdata-hub-site/?installed=1";
+chrome.runtime.onInstalled.addListener(({ reason }) => { if (reason === "install") chrome.tabs.create({ url: GUIDE }); });
+
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
   if (msg.type === "existingNames") { // 다른 PC에서 올린 것까지, 이 문제의 풀이 파일 이름. same: 지금 코드와 똑같은 파일
     existing(msg).then(reply, err => reply({ names: [], setup: err.setup && err.message }));
