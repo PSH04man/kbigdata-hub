@@ -152,9 +152,17 @@ function solved(found, url = location.href) {
   chrome.storage.local.get({ askFirst: true, withProblem: true, folder: KB.FOLDER, theme: "" }, async cfg => {
     card.theme(cfg.theme);
     card.show({ text: "GitHub 확인 중…", keep: true });
-    const names = (await chrome.runtime.sendMessage({ type: "existingNames", id, title, ext }).catch(() => null))?.names || [];
+    const had = await chrome.runtime.sendMessage({ type: "existingNames", id, title, ext, code }).catch(() => null);
+    if (had?.setup) return card.show({ head: "설정이 필요해요", text: had.setup, tone: "err", action: ["설정 열기", () => {
+      if (stale()) return;
+      chrome.runtime.sendMessage({ type: "openOptions" });
+      card.show({ text: "설정을 저장한 뒤 다시 올려 주세요." });
+    }] });
+    // 같은 코드가 이미 올라가 있으면 묻지 않음 (다시 실행만 해도 창이 뜨면 방해)
+    if (had?.same) return card.show({ head: "이미 올라가 있어요", path: had.same.path, url: had.same.url });
+    const names = had?.names || [];
     const old = names.at(-1);
-    let name = KB.freeName(old || KB.idName(id), names), replace;
+    let name = KB.freeName(old || KB.idName(id, ext), names), replace;
     // 이미 올린 풀이가 있으면 덮어쓸지 추가할지 골라야 해서, 설정과 상관없이 물어봄
     if (cfg.askFirst || note || old) {
       const typed = await card.ask({ id, title, folder: KB.folderFor(cfg.folder, id, ext), name, ext, old, note });

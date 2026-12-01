@@ -6,6 +6,8 @@ const { KB } = globalThis;
 assert.strictEqual(KB.idName("JAVA-030"), "Main030");
 assert.strictEqual(KB.idName("JAVA-031"), "Main031");
 assert.strictEqual(KB.idName("X"), "Main");
+assert.strictEqual(KB.idName("SQL-030", "sql"), "Query030");
+assert.strictEqual(KB.idName("C-003", "c"), "Main003");
 assert.strictEqual(KB.renameClass("import x;\npublic class Main {\n}", "Tri"), "import x;\npublic class Tri {\n}");
 assert.strictEqual(KB.renameClass("class A {}", "Tri"), "class A {}");
 assert.strictEqual(Buffer.from(KB.base64("한글 a"), "base64").toString(), "한글 a");

@@ -1,22 +1,34 @@
 importScripts("lib.js");
 
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
-  if (msg.type === "existingNames") { // 다른 PC에서 올린 것까지, 이 문제의 풀이 파일 이름
-    config().then(cfg => filesIn(cfg, problemDir(cfg, msg), msg.ext)).then(list => reply({ names: list.map(f => f.name) }), () => reply({ names: [] }));
+  if (msg.type === "existingNames") { // 다른 PC에서 올린 것까지, 이 문제의 풀이 파일 이름. same: 지금 코드와 똑같은 파일
+    existing(msg).then(reply, err => reply({ names: [], setup: err.setup && err.message }));
     return true;
   }
+  if (msg.type === "openOptions") return void chrome.runtime.openOptionsPage(); // content script 는 직접 못 엶
   upload(msg).then(done => reply({ ok: true, ...done }), err => reply({ ok: false, error: KB.friendly(err.message) }));
   return true; // 비동기 응답
 });
 
 const branches = {}; // 저장소별 기본 브랜치 (한 번만 물어봄)
+const need = text => Object.assign(new Error(text), { setup: true }); // 설정 창에서 고칠 수 있는 오류
+
+async function existing({ code, ...msg }) {
+  const cfg = await config(), dir = problemDir(cfg, msg), list = await filesIn(cfg, dir, msg.ext);
+  let same = null;
+  for (const f of list) if (f.sha === await KB.blobSha(msg.ext === "java" ? KB.renameClass(code, f.name) : code)) {
+    const path = `${dir}/${f.name}.${msg.ext}`;
+    same = { path, url: KB.webUrl(cfg.repo, cfg.branch, path) };
+  }
+  return { names: list.map(f => f.name), same };
+}
 
 async function config() {
   const cfg = await chrome.storage.local.get({ token: "", repo: "", branch: "", folder: KB.FOLDER });
-  if (!cfg.token) throw new Error("설정에서 GitHub 토큰을 넣어 주세요.");
-  if (!KB.isKey(cfg.token)) throw new Error("GitHub 토큰에 한글이나 공백이 섞여 있어요. 설정에서 토큰만 다시 넣어 주세요.");
+  if (!cfg.token) throw need("GitHub 토큰과 저장소를 먼저 넣어 주세요.");
+  if (!KB.isKey(cfg.token)) throw need("GitHub 토큰에 한글이나 공백이 섞여 있어요. 설정에서 토큰만 다시 넣어 주세요.");
   cfg.repo = KB.normRepo(cfg.repo); // 예전에 주소째 저장한 값도 받아 줌
-  if (!cfg.repo) throw new Error("설정의 저장소 설정에 '아이디/저장소' 형식으로 넣어 주세요. (예: hong/codingTest)");
+  if (!cfg.repo) throw need("설정의 저장소 설정에 '아이디/저장소' 형식으로 넣어 주세요. (예: hong/codingTest)");
   cfg.branch ||= branches[cfg.repo] ||= (await ok(await api(cfg, ""))).default_branch;
   return cfg;
 }

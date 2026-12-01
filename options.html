@@ -3,13 +3,13 @@
 <title>K-BigData Hub 설정</title>
 <style>
   /* 회색 채움 입력칸, 파란 스위치·세그먼트, 하단 꽉 찬 버튼 */
-  /* 색: IBM Carbon Design System (Apache-2.0) */
-  :root { --bg:#fff; --text:#161616; --sub:#6f6f6f; --body:#525252; --fill:#f4f4f4; --line:#e0e0e0; --blue:#0f62fe; --blue-d:#0043ce; --link:#0f62fe; --off:#8d8d8d; --seg:#fff; --red:#da1e28; }
+  /* 색: IBM Carbon Design System (Apache-2.0), 강조색(--blue)만 포털 남색 */
+  :root { --bg:#fff; --text:#161616; --sub:#6f6f6f; --body:#525252; --fill:#f4f4f4; --line:#e0e0e0; --blue:#173b80; --blue-d:#122f66; --on:#fff; --link:#173b80; --off:#8d8d8d; --seg:#fff; --red:#da1e28; }
   /* 다크: 저장한 테마가 없으면 윈도우 설정을 따른다 */
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme=light]) { --bg:#161616; --text:#f4f4f4; --sub:#8d8d8d; --body:#c6c6c6; --fill:#262626; --line:#393939; --link:#78a9ff; --off:#6f6f6f; --seg:#525252; --red:#ff8389; }
+    :root:not([data-theme=light]) { --bg:#262626; --text:#f4f4f4; --sub:#a8a8a8; --body:#c6c6c6; --fill:#393939; --line:#525252; --blue:#78a9ff; --blue-d:#a6c8ff; --on:#161616; --link:#78a9ff; --off:#8d8d8d; --seg:#6f6f6f; --red:#ff8389; }
   }
-  :root[data-theme=dark] { --bg:#161616; --text:#f4f4f4; --sub:#8d8d8d; --body:#c6c6c6; --fill:#262626; --line:#393939; --link:#78a9ff; --off:#6f6f6f; --seg:#525252; --red:#ff8389; }
+  :root[data-theme=dark] { --bg:#262626; --text:#f4f4f4; --sub:#a8a8a8; --body:#c6c6c6; --fill:#393939; --line:#525252; --blue:#78a9ff; --blue-d:#a6c8ff; --on:#161616; --link:#78a9ff; --off:#8d8d8d; --seg:#6f6f6f; --red:#ff8389; }
   .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
   .theme { display: flex; padding: 2px; border-radius: 9px; background: var(--fill); }
   .theme button { width: 28px; height: 24px; border: 0; border-radius: 7px; background: none; color: var(--sub); font-size: 13px; line-height: 1; cursor: pointer; }
@@ -48,7 +48,7 @@
   .switch input:focus-visible + i { outline: 2px solid var(--blue); outline-offset: 2px; }
   details { margin-bottom: 8px; }
   summary { color: var(--sub); font-size: 13px; font-weight: 600; cursor: pointer; padding: 0 0 10px; }
-  .cta { width: 100%; height: 48px; border: 0; border-radius: 16px; background: var(--blue); color: #fff;
+  .cta { width: 100%; height: 48px; border: 0; border-radius: 16px; background: var(--blue); color: var(--on);
          font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; transition: background .15s, transform .1s; }
   .cta:hover { background: var(--blue-d); }
   .cta:active { transform: scale(.98); }
@@ -71,7 +71,7 @@
 </div>
 
 <label class="row">
-  <div><b>올리기 전에 물어보기</b><span>이름을 확인하고 고칠 수 있어요. 이미 올린 문제는 꺼도 물어봐요</span></div>
+  <div><b>올리기 전에 물어보기</b><span>이름을 확인하고 올려요. 끄면 정답이 나오는 즉시 올리고, 이미 올린 문제만 물어봐요</span></div>
   <span class="switch"><input id="askFirst" type="checkbox"><i></i></span>
 </label>
 

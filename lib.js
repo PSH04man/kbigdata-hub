@@ -29,9 +29,9 @@ const KB = {
     return path ? `${base}/blob/${[...branch.split("/"), ...path.split("/")].map(encodeURIComponent).join("/")}` : base;
   },
   FOLDER: "k-bigdataPortal/기초350/Java", // 350제 Java 기본 폴더
-  // 기본 이름: JAVA-030 → Main030
-  idName(id) {
-    return "Main" + (String(id).match(/\d+$/)?.[0] || "");
+  // 기본 이름: JAVA-030 → Main030, SQL-030 → Query030 (Main 은 Java 클래스 이름에서 온 것이라 SQL 엔 안 맞음)
+  idName(id, ext) {
+    return (ext === "sql" ? "Query" : "Main") + (String(id).match(/\d+$/)?.[0] || "");
   },
   // 이미 있는 이름이면 _2, _3 … 을 붙임 (윈도우에서 clone 하므로 대소문자는 같은 이름으로 봄)
   freeName(name, names) {

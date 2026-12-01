@@ -28,14 +28,18 @@ function showRepo(text) {
 
 chrome.storage.local.get(fields, cfg => {
   showRepo(cfg.repo);
+  if (!KB.normRepo(cfg.repo)) document.querySelector("details").open = true;
   for (const k in fields) $(k)[typeof fields[k] === "boolean" ? "checked" : "value"] = cfg[k];
 });
+// 스위치는 누르는 즉시 저장 ('저장하기'를 안 누르고 창을 닫아도 적용되게)
+for (const k in fields) if (typeof fields[k] === "boolean") $(k).onchange = () => chrome.storage.local.set({ [k]: $(k).checked }, () => showStatus("저장했어요"));
 $("save").onclick = () => {
   const cfg = {};
   for (const k in fields) cfg[k] = typeof fields[k] === "boolean" ? $(k).checked : $(k).value.trim();
   cfg.folder = cfg.folder.replace(/^\/+|\/+$/g, "");
   // 잘못 넣은 값은 저장 전에 알려 줌 (올릴 때가 아니라 지금)
   const problem =
+    !cfg.token !== !cfg.repo ? "토큰과 저장소를 둘 다 넣어 주세요." :
     cfg.token && !KB.isKey(cfg.token) ? "GitHub 토큰에 한글이나 공백이 섞여 있어요. 토큰만 다시 복사해 넣어 주세요." :
     cfg.repo && !KB.normRepo(cfg.repo) ? "저장소는 '아이디/저장소' 형식으로 넣어 주세요. (예: hong/codingTest)" : "";
   if (problem) return showStatus(problem, true);
