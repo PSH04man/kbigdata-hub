@@ -13,51 +13,51 @@ K-BigData Hub
 한국어
 
 ## 상세 설명
-K-BigData 포털에서 푼 코드를 내 GitHub에 올려 줍니다.
-문제를 맞히기만 하면 됩니다. (Ubuntu는 '맞혔어요' 클릭) 코드를 복사해 파일을 만들 필요가 없습니다.
+포털에서 푼 코드, 정답이 나오면 바로 내 GitHub에 쌓여요.
+복사해서 파일 만들 필요가 없어요.
 
-● 되는 문제
-기초 코딩 450제(Java, C, Python, SQL, Ubuntu)
+✅ 이런 문제에서 돼요
+기초 코딩 450제 (Java · C · Python · SQL · Ubuntu)
 
-● 올라가는 것
-문제마다 폴더 하나가 생기고, 내 답과 README가 들어갑니다.
-450제는 문제와 입출력 예제도 README에 적힙니다. 원치 않으면 설정에서 끄세요.
-정답 코드는 올리지 않습니다.
+✅ 이렇게 써요
+1. 문제를 풀고 '코드 실행 · 자동 채점'을 눌러요. (Ubuntu는 '맞혔어요')
+2. 정답이 나오면 파일 이름을 확인하고 '올리기'를 누르면 끝!
 
-● 다시 풀었다면
-새 파일로 남길지, 예전 파일을 덮어쓸지 고를 수 있습니다.
+✅ 알아서 해 줘요
+· 문제마다 폴더를 만들고 내 답과 README를 넣어요.
+· 다시 풀면 새로 남길지, 덮어쓸지 골라요.
+· 같은 코드는 두 번 올리지 않아요.
+· 파일 이름을 Java01처럼 바꿔 올리면, 다음 문제도 그 규칙으로 이어가요.
 
-● 처음 한 번만
-1. GitHub에서 Fine-grained 토큰을 만듭니다. 저장소는 하나만 고르고, Contents를 Read and write로 설정합니다.
-2. 확장 아이콘을 눌러 토큰과 저장소(아이디/저장소)를 저장합니다.
+✅ 처음 한 번만
+1. GitHub에서 Fine-grained 토큰을 만들어요.
+   (저장소 1개 선택, Contents: Read and write)
+2. 확장 아이콘을 눌러 토큰과 저장소(아이디/저장소)를 넣어요. 적는 즉시 저장돼요.
+설치하면 사용 안내 페이지가 한 번 열려요.
 
-토큰은 내 브라우저에만 저장되고, GitHub 말고는 보내지 않습니다.
+🔒 토큰은 내 브라우저에만 저장되고, GitHub 말고는 보내지 않아요.
+정답 코드는 올리지 않아요.
+README에 문제와 예제를 넣기 싫으면 설정에서 끄면 돼요.
 
 ## 권한 사유 (심사 양식의 "권한 정당성" 칸)
-- storage: 토큰·설정·문제별 파일 이름을 브라우저에 저장
-- host https://api.github.com/*: 사용자의 저장소에 코드 파일 업로드
-- content script https://portal.k-bigdata.kr/coding.html*: 문제 번호·제목·작성한 답을 읽고 자동 채점 결과와 '맞혔어요' 클릭을 감지
+- storage: 사용자가 입력한 GitHub 토큰, 저장소·브랜치·폴더 설정, 파일 이름 규칙, 화면 테마를 사용자 브라우저(chrome.storage.local)에 저장하기 위해 사용합니다. 개발자 서버로는 보내지 않습니다.
+- 호스트: portal.k-bigdata.kr/coding.html: 문제 번호·제목·문제 문장·입출력 예제와 사용자가 작성한 답을 읽고, 자동 채점 결과와 '맞혔어요' 클릭을 감지하는 콘텐츠 스크립트에 필요합니다. api.github.com: 사용자의 저장소에서 같은 문제의 풀이 파일을 확인하고, 답 파일과 README를 올리는 데 필요합니다.
 - 원격 코드 사용: 없음
 
 ## 단일 목적 설명
-학과 포털 코딩 문제의 내 풀이 코드를 내 GitHub 저장소에 올리는 것.
+학과 포털(portal.k-bigdata.kr)의 기초 코딩 450제에서 자동 채점 정답(Ubuntu는 '맞혔어요')이 된 사용자의 답을, 사용자가 지정한 본인 GitHub 저장소에 파일로 올립니다.
 
-## 테스트 안내 (심사 양식의 "테스트 안내" 칸, [LINK] 는 영상 주소로 바꾸기)
+## 테스트 안내 (심사 양식의 "테스트 안내" 칸)
+500자 제한. 2026-12-01 제출본:
 
-### 영어 (칸에 넣을 것)
-Works only on portal.k-bigdata.kr (our university's student portal). It requires a student login, so reviewers cannot access it. Demo video: [LINK]
-Flow:
+```text
+Works only on portal.k-bigdata.kr (student portal, login required), so reviewers cannot access it. Source: https://github.com/PSH04man/kbigdata-hub
 1. In options, save a GitHub fine-grained token (one repo, Contents: read/write) and owner/repo.
-2. Solve a coding problem on the portal and click "코드 실행 · 자동 채점" (run and grade) until it shows "정답" (correct).
-3. Confirm the file name and click "올리기" (Upload).
-4. One commit adds the code and README.md to that repo.
-
-### 한글 (참고)
-학과 학생 전용 포털(portal.k-bigdata.kr)에서만 동작하며 학생 로그인이 필요해 외부에서는 접속할 수 없습니다. 동작 영상: [LINK]
-1. 설정에 GitHub 토큰(저장소 1개, Contents 읽기·쓰기)과 저장소 저장
-2. 포털에서 문제를 풀고 '코드 실행 · 자동 채점'에서 정답 확인
-3. 파일 이름 확인 후 '올리기'
-4. 저장소에 코드와 README.md가 커밋 1개로 추가됨
+2. Solve a problem, click "코드 실행 · 자동 채점" (run & grade) until "정답" (correct). Ubuntu: click "맞혔어요".
+3. Confirm the file name, click "올리기" (Upload).
+4. One commit adds the code and README.md.
+Guide: https://psh04man.github.io/kbigdata-hub-site/
+```
 
 ## 개인정보처리방침 URL
 https://gist.github.com/PSH04man/b8c225e20499e2a76c132e46a57e10af
