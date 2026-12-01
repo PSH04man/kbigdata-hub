@@ -64,7 +64,7 @@ const KB = {
   // 문제 번호 앞부분으로 언어 판별. 처음 보는 유형은 그 이름의 폴더에 .txt (확장 수정 없이 대응)
   lang(id) {
     const prefix = String(id).replace(/[-_ ]?\d+$/, "").toUpperCase().replace(/[^A-Z0-9-]/g, "") || "OTHER";
-    const known = { JAVA: ["Java", "java"], C: ["C", "c"], PY: ["Python", "py"], PYTHON: ["Python", "py"], LINUX: ["Ubuntu", "sh"], UBUNTU: ["Ubuntu", "sh"] };
+    const known = { JAVA: ["Java", "java"], C: ["C", "c"], PY: ["Python", "py"], PYTHON: ["Python", "py"], LINUX: ["Ubuntu", "sh"], UBUNTU: ["Ubuntu", "sh"], SQL: ["SQL", "sql"] };
     const [dir, ext] = known[prefix] || [prefix, "txt"];
     return { dir, ext };
   },
@@ -82,13 +82,24 @@ const KB = {
   // 문제 폴더에 같이 올리는 README (problem 이 있으면 문제 문장·입출력 예제도)
   readme({ id, title, url, name, date, ext = "java", problem, names = [name] }) {
     const plain = t => String(t).replace(/[\\`*_<>|#[\]]/g, "\\$&"); // 문제 문장이 마크다운·HTML 로 해석되지 않게
-    const block = t => { const fence = String(t).includes("```") ? "````" : "```"; return `${fence}\n${t}\n${fence}`; };
+    const block = (t, lang = "") => { const fence = String(t).includes("```") ? "````" : "```"; return `${fence}${lang}\n${t}\n${fence}`; };
     const tags = [problem?.level, problem?.topic].filter(Boolean).map(t => ` · ${plain(t)}`).join("");
     const out = [`# [${id}] ${plain(title)}`, `[문제 링크](${url})${tags}`];
     if (problem?.statement) {
       out.push("## 문제", plain(problem.statement).split("\n").join("  \n"));
       const [inName, outName] = problem.labels || ["입력", "출력"];
-      problem.examples.forEach(([input, output], i) => out.push(`## 입출력 예제 ${i + 1}`, plain(inName), block(input), plain(outName), block(output)));
+      // SQL 예제는 표로. 빈 줄로 나뉜 덩어리마다 [첫 줄, 열 이름 줄, 행들]이고, 모양이 다른 덩어리는 그대로 코드 블록
+      const tables = text => String(text).split("\n\n").map(part => {
+        const [head, cols, ...rows] = part.split("\n"), cells = line => line.split(" | ").map(plain);
+        const none = rows.length === 1 && /^\(.*\)$/.test(rows[0]) ? rows[0] : ""; // "(행 없음)"
+        const body = none ? [] : rows;
+        if (!cols || body.some(row => cells(row).length !== cells(cols).length)) return block(part);
+        const line = text => `| ${cells(text).join(" | ")} |`;
+        const top = head.startsWith("CREATE TABLE") ? block(head, "sql") : head === "조회 결과" ? "" : `**${plain(head)}**`;
+        return [top, [line(cols), `| ${cells(cols).map(() => "---").join(" | ")} |`, ...body.map(line)].join("\n"), plain(none)].filter(Boolean).join("\n\n");
+      }).join("\n\n");
+      const sql = ext === "sql", show = sql ? tables : block, many = problem.examples.length > 1;
+      problem.examples.forEach(([input, output], i) => out.push(sql ? `## 예제${many ? ` ${i + 1}` : ""}` : `## 입출력 예제 ${i + 1}`, plain(inName), show(input), plain(outName), show(output)));
     }
     out.push("---", `- 풀이 파일: ${names.map(n => `\`${n}.${ext}\``).join(", ")}\n- 제출 일자: ${date}`);
     return out.join("\n\n") + "\n";

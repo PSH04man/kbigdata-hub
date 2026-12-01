@@ -31,7 +31,8 @@ const md = KB.readme({ id: "JAVA-021", title: "홀짝", url: "u", name: "Main021
 assert.ok(md.includes("[문제 링크](u) · 입문 · 조건문") && md.includes("## 문제") && md.includes("a \\< b 이면 \\*\\*x\\*\\*"));
 assert.ok(md.includes("## 입출력 예제 2") && md.includes("```\n-7\n```") && md.includes("`Main021.java`"));
 assert.ok(!KB.readme({ id: "i", title: "t", url: "u", name: "n", date: "d" }).includes("## 문제"));
-assert.deepStrictEqual(["JAVA-001", "C-002", "PY-003", "LINUX-004", "SPRING-005"].map(i => KB.lang(i).ext), ["java", "c", "py", "sh", "txt"]);
+assert.deepStrictEqual(["JAVA-001", "C-002", "PY-003", "LINUX-004", "SPRING-005", "SQL-006"].map(i => KB.lang(i).ext), ["java", "c", "py", "sh", "txt", "sql"]);
+assert.strictEqual(KB.folderFor("k-bigdataPortal/기초350/Java", "SQL-001"), "k-bigdataPortal/기초350/SQL");
 assert.strictEqual(KB.folderFor("k-bigdataPortal/기초350/Java", "JAVA-001"), "k-bigdataPortal/기초350/Java");
 assert.strictEqual(KB.folderFor("k-bigdataPortal/기초350/Java", "PY-001"), "k-bigdataPortal/기초350/Python");
 assert.strictEqual(KB.folderFor("k-bigdataPortal/기초350/Java", "SPRING-1"), "k-bigdataPortal/기초350/SPRING");
@@ -55,6 +56,14 @@ assert.strictEqual(KB.freeName("Main003", []), "Main003");
 assert.strictEqual(KB.freeName("Main003", ["main003"]), "Main003_2");
 assert.strictEqual(KB.freeName("Main003_2", ["Main003", "Main003_2"]), "Main003_3");
 assert.ok(KB.readme({ id: "i", title: "t", url: "u", name: "b", date: "d", names: ["a", "b"] }).includes("`a.java`, `b.java`"));
+// SQL 은 테이블을 표로, 제목은 "예제". 모양이 다른 글과 "(행 없음)"은 그대로
+const sqlProblem = examples => KB.readme({ id: "SQL-031", title: "t", url: "u", name: "Main031", date: "d", ext: "sql", problem: { statement: "s", labels: ["초기 테이블", "예상 조회 결과"], examples } });
+const sqlMd = sqlProblem([["CREATE TABLE a (id INTEGER)\nid | dept_id\n1 | NULL\n\nCREATE TABLE b (x TEXT)\nx\n가", "조회 결과\nname\n민준"]]);
+assert.ok(sqlMd.includes("## 예제\n") && !sqlMd.includes("입출력"));
+assert.ok(sqlMd.includes("```sql\nCREATE TABLE a (id INTEGER)\n```\n\n| id | dept\\_id |\n| --- | --- |\n| 1 | NULL |"));
+assert.ok(sqlMd.includes("| x |\n| --- |\n| 가 |") && sqlMd.includes("예상 조회 결과\n\n| name |\n| --- |\n| 민준 |"));
+const sqlOdd = sqlProblem([["그냥 글", "product\nid | name\n(행 없음)"], ["a\nb | c\n1", "x"]]);
+assert.ok(sqlOdd.includes("## 예제 2") && sqlOdd.includes("```\n그냥 글\n```") && sqlOdd.includes("**product**\n\n| id | name |\n| --- | --- |\n\n(행 없음)") && sqlOdd.includes("```\na\nb | c\n1\n```"));
 // "hello\n" 의 git blob sha (git hash-object 값)
 assert.strictEqual(KB.webUrl("a/b"), "https://github.com/a/b");
 assert.strictEqual(KB.webUrl("a/b", "dev/x", "폴더/A #1.java"), "https://github.com/a/b/blob/dev/x/%ED%8F%B4%EB%8D%94/A%20%231.java");

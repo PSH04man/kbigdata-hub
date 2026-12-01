@@ -1,19 +1,47 @@
-// '맞혔어요' 클릭을 잡아서 이름을 정하고 background 로 넘긴다
+// 자동 채점 '정답'(Java·C·Python·SQL)이나 '맞혔어요' 클릭(Ubuntu)을 잡아서 이름을 정하고 background 로 넘긴다
 const CHANGED = "포털 화면이 바뀌어서 문제 정보를 못 찾았어요. 확장프로그램 업데이트가 필요해요.";
 const STALE = "확장프로그램이 새로고침(업데이트)됐어요. 이 페이지를 새로고침한 뒤 다시 해 주세요.";
 const BAD_NAME = "이름에는 글자·숫자·_ 만 쓸 수 있고 숫자로 시작할 수 없어요.";
 const stale = () => !chrome.runtime?.id && (card.show({ head: "새로고침이 필요해요", text: STALE, tone: "err" }), true); // 확장이 갈리면 옛 탭은 먹통
 // isTrusted: 사람이 누른 클릭만 (페이지 스크립트가 만든 클릭으로는 올리지 않음)
-document.addEventListener("click", e => e.isTrusted && handle(codingAnswer(e)), true);
+document.addEventListener("click", e => {
+  if (!e.isTrusted) return;
+  const run = e.target.closest?.("#java-run, #c-run, #python-run, #sql-run");
+  // 채점 결과는 나중에 나오므로, 실행을 누른 순간의 코드를 잡아 둠
+  if (run) ran = { lang: run.id.replace("-run", ""), found: readCoding(), url: location.href };
+  else handle(codingAnswer(e));
+}, true);
+let ran = null;
 
-function handle(found) {
+// 채점 결과(data-result)가 바뀌는 순간만 봄. 다시 실행·문제 이동으로 지워지면 올리기 버튼도 지움
+function judged({ attributeName, target }) {
+  if (attributeName !== "data-result") return;
+  target.parentElement.querySelector(":scope > .kb-hub-row")?.remove();
+  const { result } = target.dataset;
+  if (!result || target.id !== ran?.lang + "-status") return;
+  const { found, url } = ran;
+  ran = null;
+  if (result !== "correct") return;
+  addStyle();
+  const row = document.createElement("div");
+  row.className = "kb-hub-row kb-hub-line";
+  // 버튼은 화면의 지금 코드가 아니라 채점에 통과한 코드를 올림
+  const upload = uploadButton(() => handle(found.broken ? found
+    : { ...found, edited: document.querySelector("#coding-editor")?.value !== found.code }, url));
+  upload.setAttribute("line", ""); // 실행 버튼보다 덜 눈에 띄게 테두리 버튼
+  row.append(upload);
+  target.parentElement.append(row); // 테스트 결과·저장 안내 아래
+  handle(found, url);
+}
+
+function handle(found, url) {
   if (!found || stale()) return;
   if (found.broken) return card.show({ head: "올릴 수 없어요", text: CHANGED, tone: "err" });
   if (!found.code.trim()) return card.show({ text: "작성한 답이 없어서 올리지 않았어요." });
-  solved(found);
+  solved(found, url);
 }
 
-// 350제. 포털이 요소 이름을 바꿔도 견디게 예비 단서를 둠: 버튼 글자, 주소의 ?id=, 포털이 저장한 임시 답안
+// Ubuntu(직접 채점). 포털이 요소 이름을 바꿔도 견디게 예비 단서를 둠: 버튼 글자, 주소의 ?id=, 포털이 저장한 임시 답안
 function codingAnswer(e) {
   const button = e.target.closest?.('[data-grade="correct"], button, a, [role=button]');
   if (button && (button.dataset.grade === "correct" || button.textContent.trim() === "맞혔어요")) return readCoding();
@@ -70,7 +98,9 @@ function againButton(box) {
     delete box.dataset.questionId;
     answer.click();
     answer.click();
-    portalRetry(box)?.click();
+    // 포털이 정답 칸을 비동기로 다시 그려서, '다시 풀기'가 생길 때까지(최대 1초) 기다렸다 누름
+    const press = (left = 20) => { const retry = portalRetry(box); if (retry) retry.click(); else if (left) setTimeout(press, 50, left - 1); };
+    press();
   };
   return button;
 }
@@ -82,6 +112,8 @@ function addStyle() {
   style.textContent = `
     .kb-hub-row { display: flex; gap: 8px; margin-top: 8px; }
     .kb-hub-row > * { flex: 1; min-width: 0; }
+    .kb-hub-row.kb-hub-line { margin-top: 10px; }
+    .kb-hub-line > * { flex: none; }
     .kb-hub-row button.kb-hub-retry { box-sizing: border-box; height: 48px; margin: 0; padding: 0; border: 1px solid #d9e1ec; border-radius: 10px;
       background: #fff; color: #173b80; font-family: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
     .kb-hub-row button.kb-hub-retry:hover { background: #eef3fb; }
@@ -90,7 +122,7 @@ function addStyle() {
 }
 
 // 포털 화면 안의 두 버튼은 포털 모양·색을 따름: 높이 48, 모서리 10, 남색 (페이지 CSS 와 섞이지 않게 shadow DOM)
-function uploadButton() {
+function uploadButton(onclick) {
   const host = document.createElement("kb-hub-upload");
   const root = host.attachShadow({ mode: "open" });
   root.innerHTML = `<style>
@@ -98,24 +130,25 @@ function uploadButton() {
              font-family: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
     button:hover { background: #122f66; }
     button:focus-visible { outline: 2px solid #173b80; outline-offset: 2px; }
+    :host([line]) button { width: auto; height: 40px; padding: 0 16px; border-radius: 9px; background: #fff; color: #173b80; font-size: 14px; }
+    :host([line]) button:hover { background: #eef3fb; }
   </style><button type="button">GitHub에 올리기</button>`;
-  root.querySelector("button").onclick = () => {
-    const found = readCoding();
-    handle(found && { ...found, again: true });
-  };
+  root.querySelector("button").onclick = onclick || (() => handle({ ...readCoding(), again: true }));
   return host;
 }
 
-new MutationObserver(syncUploadButton).observe(document.documentElement, { subtree: true, childList: true, attributeFilter: ["aria-pressed"] });
+new MutationObserver(records => { records.forEach(judged); syncUploadButton(); })
+  .observe(document.documentElement, { subtree: true, childList: true, attributeFilter: ["aria-pressed", "data-result"] });
 syncUploadButton();
 
 // 문제 정보는 누른 순간의 것을 씀 (확인 창이 떠 있는 동안 문제가 바뀌어도)
 // url 은 누른 순간의 것. 다시 입력할 때도 그대로 넘김
 function solved(found, url = location.href) {
-  const { id, title, code, ext, problem, draft, again } = found;
+  const { id, title, code, ext, problem, draft, again, edited } = found;
   // 확인 창에 알려 줄 것. 있으면 설정과 상관없이 확인을 받음
   const note = draft ? "화면에서 코드를 못 읽어, 포털에 임시 저장된 답을 올려요. 최신이 아닐 수 있어요."
-    : again ? "지금 화면에 있는 코드를 올려요. 포털 풀이 기록은 바뀌지 않아요." : "";
+    : again ? "지금 화면에 있는 코드를 올려요. 포털 풀이 기록은 바뀌지 않아요."
+    : edited ? "채점에 통과한 코드를 올려요. 그 뒤에 고친 내용은 다시 실행해야 올라가요." : "";
   chrome.storage.local.get({ askFirst: true, withProblem: true, folder: KB.FOLDER, theme: "" }, async cfg => {
     card.theme(cfg.theme);
     card.show({ text: "GitHub 확인 중…", keep: true });
@@ -164,9 +197,9 @@ const card = (() => {
   let host, root, timer;
   const css = `
     @font-face { font-family: "Pretendard"; font-weight: 45 920; src: url(${chrome.runtime.getURL("fonts/PretendardVariable.woff2")}) format("woff2-variations"); }
-    /* 색: IBM Carbon Design System (Apache-2.0) */
-    :host { --bg:#fff; --text:#161616; --sub:#6f6f6f; --fill:#f4f4f4; --blue:#0f62fe; --red:#da1e28; --green:#198038; }
-    :host([data-theme=dark]) { --bg:#262626; --text:#f4f4f4; --sub:#c6c6c6; --fill:#393939; --red:#ff8389; --green:#42be65; }
+    /* 색: IBM Carbon Design System (Apache-2.0), 강조색(--main)만 포털 남색 */
+    :host { --bg:#fff; --text:#161616; --sub:#6f6f6f; --fill:#f4f4f4; --main:#173b80; --on:#fff; --red:#da1e28; --green:#198038; }
+    :host([data-theme=dark]) { --bg:#262626; --text:#f4f4f4; --sub:#c6c6c6; --fill:#393939; --main:#78a9ff; --on:#161616; --red:#ff8389; --green:#42be65; }
     .c { position: fixed; right: 24px; bottom: 24px; z-index: 2147483647; width: 340px; padding: 20px; border-radius: 20px;
          background: var(--bg); color: var(--text); box-shadow: 0 8px 32px rgba(0,0,0,.18);
          font: 15px/1.5 "Pretendard", -apple-system, "Malgun Gothic", sans-serif; animation: up .2s ease-out; }
@@ -174,7 +207,7 @@ const card = (() => {
     /* 확인 창: 화면 가운데 모달, 뒤는 어둡게 */
     .dim { position: fixed; inset: 0; z-index: 2147483647; background: rgba(0,0,0,.45); display: grid; place-items: center; animation: fade .15s; }
     @keyframes fade { from { opacity: 0; } }
-    .dim .c { position: static; width: 380px; padding: 24px; animation: pop .18s ease-out; }
+    .dim .c { position: static; width: 380px; padding: 24px; animation: pop .18s ease-out; outline: none; }
     @keyframes pop { from { transform: scale(.96); opacity: 0; } }
     h3 { margin: 0 0 4px; font-size: 18px; font-weight: 700; }
     p { margin: 0; color: var(--sub); font-size: 13px; word-break: keep-all; overflow-wrap: anywhere; }
@@ -183,16 +216,16 @@ const card = (() => {
     .path span { display: inline-block; max-width: 100%; }
     a.path { display: flex; gap: 8px; align-items: center; color: var(--sub); font-size: 13px; text-decoration: none; word-break: keep-all; overflow-wrap: anywhere; }
     a.path svg { flex: none; margin-left: auto; color: var(--sub); }
-    a.path:hover { outline: 1px solid var(--blue); } a.path:focus-visible { outline: 2px solid var(--blue); }
+    a.path:hover { outline: 1px solid var(--main); } a.path:focus-visible { outline: 2px solid var(--main); }
     .ok h3 { color: var(--green); } .err h3 { color: var(--red); }
     fieldset { margin: 12px 0 0; padding: 0; border: 0; } legend { padding: 0; font-weight: 700; font-size: 14px; }
     label { display: flex; gap: 8px; margin-top: 6px; font-size: 13px; cursor: pointer; overflow-wrap: anywhere; }
     .name { width: 100%; box-sizing: border-box; height: 44px; margin: 14px 0 4px; padding: 0 14px; border: 2px solid transparent;
             border-radius: 12px; background: var(--fill); color: var(--text); font: inherit; outline: none; }
-    .name:focus { border-color: var(--blue); }
+    .name:focus { border-color: var(--main); }
     .btns { display: flex; gap: 8px; margin-top: 12px; }
     button { flex: 1; height: 44px; border: 0; border-radius: 12px; font: inherit; font-weight: 700; cursor: pointer; }
-    .no { background: var(--fill); color: var(--text); } .yes { background: var(--blue); color: #fff; }`;
+    .no { background: var(--fill); color: var(--text); } .yes { background: var(--main); color: var(--on); }`;
 
   function attach() {
     if (host) return;
@@ -204,7 +237,8 @@ const card = (() => {
     attach();
     clearTimeout(timer);
     const box = modal
-      ? `<div class="dim"><div class="c" role="dialog" aria-modal="true" aria-labelledby="kbh">${html}</div></div>`
+      // tabindex: 창 안의 글자를 눌러도 초점이 창에 남게 (뒤 화면으로 가면 Esc·Tab 이 안 먹음)
+      ? `<div class="dim"><div class="c" role="dialog" aria-modal="true" aria-labelledby="kbh" tabindex="-1">${html}</div></div>`
       : `<div class="c ${cls}" role="status">${html}</div>`;
     root.innerHTML = `<style>${css}</style>${box}`;
   }
@@ -253,9 +287,15 @@ const card = (() => {
         root.querySelector(".no").onclick = () => finish(null);
         root.querySelector(".yes").onclick = () => finish(answer());
         input.onkeydown = ev => { if (ev.key === "Enter") finish(answer()); };
-        root.querySelector(".dim").onkeydown = ev => { if (ev.key === "Escape") finish(null); }; // 선택지·버튼에 초점이 있어도 닫힘
-        // 창 바깥(어두운 곳) 클릭이면 닫음. 창 안에서 글자를 끌다 밖에서 놓은 것은 제외
         const dim = root.querySelector(".dim");
+        dim.onkeydown = ev => {
+          if (ev.key === "Escape") return finish(null); // 선택지·버튼에 초점이 있어도 닫힘
+          if (ev.key !== "Tab") return;
+          // 처음·끝에서 Tab 이 뒤 화면으로 나가지 않게 창 안에서 돌림 (고르지 않은 선택지는 Tab 으로 못 가므로 뺌)
+          const items = [...root.querySelectorAll("input:not([type=radio]:not(:checked)), button")], at = items.indexOf(root.activeElement);
+          if (ev.shiftKey ? at <= 0 : at === items.length - 1) { ev.preventDefault(); items.at(ev.shiftKey ? -1 : 0).focus(); }
+        };
+        // 창 바깥(어두운 곳) 클릭이면 닫음. 창 안에서 글자를 끌다 밖에서 놓은 것은 제외
         let pressedOutside = false;
         dim.onmousedown = ev => { pressedOutside = ev.target === dim; };
         dim.onclick = ev => { if (pressedOutside && ev.target === dim) finish(null); };

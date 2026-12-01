@@ -4,7 +4,7 @@
 K-BigData Hub
 
 ## 요약 (132자 이내)
-포털 코딩 350제(Java·C·Python·Ubuntu)에서 '맞혔어요'를 누르면 내 답을 GitHub에 올립니다.
+포털 기초 코딩(Java·C·Python·SQL·Ubuntu) 문제를 맞히면 내 답을 GitHub에 올립니다.
 
 ## 카테고리
 도구 (Tools) — 또는 교육 (Education)
@@ -14,14 +14,14 @@ K-BigData Hub
 
 ## 상세 설명
 K-BigData 포털에서 푼 코드를 내 GitHub에 올려 줍니다.
-'맞혔어요'만 누르면 됩니다. 코드를 복사해 파일을 만들 필요가 없습니다.
+문제를 맞히기만 하면 됩니다. (Ubuntu는 '맞혔어요' 클릭) 코드를 복사해 파일을 만들 필요가 없습니다.
 
 ● 되는 문제
-기초 코딩 350제(Java, C, Python, Ubuntu)
+기초 코딩 450제(Java, C, Python, SQL, Ubuntu)
 
 ● 올라가는 것
 문제마다 폴더 하나가 생기고, 내 답과 README가 들어갑니다.
-350제는 문제와 입출력 예제도 README에 적힙니다. 원치 않으면 설정에서 끄세요.
+450제는 문제와 입출력 예제도 README에 적힙니다. 원치 않으면 설정에서 끄세요.
 정답 코드는 올리지 않습니다.
 
 ● 다시 풀었다면
@@ -36,7 +36,7 @@ K-BigData 포털에서 푼 코드를 내 GitHub에 올려 줍니다.
 ## 권한 사유 (심사 양식의 "권한 정당성" 칸)
 - storage: 토큰·설정·문제별 파일 이름을 브라우저에 저장
 - host https://api.github.com/*: 사용자의 저장소에 코드 파일 업로드
-- content script https://portal.k-bigdata.kr/coding.html*: 문제 번호·제목·작성한 답을 읽고 '맞혔어요' 클릭을 감지
+- content script https://portal.k-bigdata.kr/coding.html*: 문제 번호·제목·작성한 답을 읽고 자동 채점 결과와 '맞혔어요' 클릭을 감지
 - 원격 코드 사용: 없음
 
 ## 단일 목적 설명
@@ -48,14 +48,14 @@ K-BigData 포털에서 푼 코드를 내 GitHub에 올려 줍니다.
 Works only on portal.k-bigdata.kr (our university's student portal). It requires a student login, so reviewers cannot access it. Demo video: [LINK]
 Flow:
 1. In options, save a GitHub fine-grained token (one repo, Contents: read/write) and owner/repo.
-2. Solve a coding problem on the portal and click "맞혔어요" (I solved it).
+2. Solve a coding problem on the portal and click "코드 실행 · 자동 채점" (run and grade) until it shows "정답" (correct).
 3. Confirm the file name and click "올리기" (Upload).
 4. One commit adds the code and README.md to that repo.
 
 ### 한글 (참고)
 학과 학생 전용 포털(portal.k-bigdata.kr)에서만 동작하며 학생 로그인이 필요해 외부에서는 접속할 수 없습니다. 동작 영상: [LINK]
 1. 설정에 GitHub 토큰(저장소 1개, Contents 읽기·쓰기)과 저장소 저장
-2. 포털에서 문제를 풀고 '맞혔어요' 클릭
+2. 포털에서 문제를 풀고 '코드 실행 · 자동 채점'에서 정답 확인
 3. 파일 이름 확인 후 '올리기'
 4. 저장소에 코드와 README.md가 커밋 1개로 추가됨
 

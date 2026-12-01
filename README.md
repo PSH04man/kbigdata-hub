@@ -4,7 +4,7 @@
 
 # K-BigData Hub
 
-**"맞혔어요"를 누르면 내 풀이가 GitHub에 올라갑니다.**
+**문제를 맞히면 내 풀이가 GitHub에 올라갑니다.**
 
 학과 코딩 포털의 문제 풀이를 내 저장소에 바로 쌓아 주는 크롬 확장프로그램
 
@@ -14,7 +14,7 @@
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black)
 ![No dependencies](https://img.shields.io/badge/dependencies-0-2ea44f)
 
-<img src="store/shots/v16_screenshot1.png" width="720" alt="맞혔어요를 누르면 GitHub에 올릴지 묻는 확인 창">
+<img src="store/shots/v16_screenshot1.png" width="720" alt="문제를 맞히면 GitHub에 올릴지 묻는 확인 창">
 
 </div>
 
@@ -22,7 +22,7 @@
 
 ## 이렇게 동작해요
 
-1. 포털에서 문제를 풀고 **맞혔어요**를 누릅니다.
+1. 포털에서 문제를 풀고 **코드 실행 · 자동 채점**에서 정답이 나옵니다. (Ubuntu는 **맞혔어요**를 누릅니다.)
 2. 확인 창에서 파일 이름을 보고 **올리기**를 누릅니다.
 3. 코드와 README가 **커밋 하나로** 내 저장소에 올라갑니다.
 
@@ -33,24 +33,25 @@ k-bigdataPortal/
    │  └─ JAVA-030. 삼각형 성립 여부/
    │     ├─ Main030.java
    │     └─ README.md
-   └─ C/ · Python/ · Ubuntu/
+   └─ C/ · Python/ · SQL/ · Ubuntu/
 ```
 
 ## 지원하는 문제
 
 | 문제 | 올라가나요 |
 |---|---|
-| 기초 코딩 350제 (Java · C · Python · Ubuntu) | ✅ 언어별 폴더 |
+| 기초 코딩 450제 (Java · C · Python · SQL · Ubuntu) | ✅ 언어별 폴더 |
 
 ## 기능
 
 - 코드는 내가 작성한 것만 올립니다. **정답 코드와 해설은 올리지 않습니다.**
-- 350제는 README에 문제 문장과 입출력 예제도 함께 넣습니다. (설정에서 끌 수 있습니다)
+- 450제는 README에 문제 문장과 입출력 예제도 함께 넣습니다. (설정에서 끌 수 있습니다)
 - 같은 문제를 다시 올리면 새 파일로 추가할지(`Main030_2`) 덮어쓸지 고릅니다. 확인 창을 꺼 두었어도 이때는 물어보며, 내용이 같으면 올리지 않습니다.
 - Java는 클래스 이름을 파일 이름에 맞춰 줍니다. (`Main` → `Main030`)
 - 올린 뒤 알림의 경로를 누르면 GitHub에서 그 파일이 열리고, 설정 창의 저장소 이름을 누르면 내 저장소가 열립니다.
 - 올리기에 실패하면 알림 카드의 **다시 올리기**로 바로 다시 시도합니다.
-- 이미 **맞혔어요** 기록이 있는 문제에는 **GitHub에 올리기** 버튼이 생겨, 풀이 기록을 새로 남기지 않고 다시 올릴 수 있습니다.
+- 채점에서 정답이 나오면 결과 아래에 **GitHub에 올리기** 버튼이 남아, 창을 닫았어도 다시 올릴 수 있습니다. 예전에 푼 문제는 다시 실행하면 됩니다.
+- Ubuntu는 이미 **맞혔어요** 기록이 있는 문제에 **GitHub에 올리기** 버튼이 생깁니다.
 - 확인 창 켜기·끄기, 문제 함께 올리기 켜기·끄기, 저장소·브랜치·폴더 설정, 라이트·다크 테마
 
 <div align="center">
@@ -103,7 +104,7 @@ k-bigdataPortal/
 
 | 파일 | 역할 |
 |---|---|
-| `content.js` | 포털에서 "맞혔어요"를 감지하고 확인 창·알림을 띄움 |
+| `content.js` | 포털의 정답 판정(자동 채점·"맞혔어요")을 감지하고 확인 창·알림을 띄움 |
 | `background.js` | GitHub API로 커밋 |
 | `lib.js` | 파일 이름·폴더·README 규칙 |
 | `options.html`, `options.js` | 설정 창 |
