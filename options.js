@@ -55,3 +55,6 @@ function showStatus(text, err, keep) {
   $("status").style.color = err ? "var(--red)" : "";
   if (!err && !keep) setTimeout(() => $("status").textContent = "", 2000);
 };
+
+// 이슈 본문에 버전·브라우저를 미리 채워 둠
+$("feedback").href += "?" + new URLSearchParams({ body: `\n\n---\n확장 버전: ${chrome.runtime.getManifest().version}\n브라우저: ${navigator.userAgent}` });

@@ -52,6 +52,8 @@
          font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; transition: background .15s, transform .1s; }
   .cta:hover { background: var(--blue-d); }
   .cta:active { transform: scale(.98); }
+  #feedback { display: block; text-align: center; color: var(--sub); font-size: 12px; text-decoration: none; margin-top: 2px; }
+  #feedback:hover { color: var(--link); text-decoration: underline; }
   #status { text-align: center; color: var(--link); font-size: 13px; font-weight: 600; min-height: 18px; margin-top: 4px; }
 </style>
 
@@ -89,5 +91,6 @@
 
 <button class="cta" id="save">저장하기</button>
 <div id="status" role="status"></div>
+<a id="feedback" href="https://github.com/PSH04man/kbigdata-hub/issues/new" target="_blank" rel="noopener">개발자에게 의견 보내기 ↗</a>
 <script src="lib.js"></script>
 <script src="options.js"></script>
