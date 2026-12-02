@@ -28,6 +28,11 @@ const KB = {
     const base = `https://github.com/${repo}`;
     return path ? `${base}/blob/${[...branch.split("/"), ...path.split("/")].map(encodeURIComponent).join("/")}` : base;
   },
+  // 개발자에게 의견 보내기: GitHub 새 이슈 화면 (설정 창 링크·아이콘 우클릭 메뉴가 같이 씀)
+  feedbackUrl(version, ua) {
+    const body = `<!-- 이슈는 누구나 볼 수 있어요. GitHub 토큰은 절대 적지 마세요. -->\n\n\n---\n확장 버전: ${version}\n브라우저: ${ua}`;
+    return "https://github.com/PSH04man/kbigdata-hub/issues/new?" + new URLSearchParams({ body });
+  },
   FOLDER: "k-bigdataPortal/기초350/Java", // 350제 Java 기본 폴더
   // 기본 이름: JAVA-030 → Main030, SQL-030 → Query030 (Main 은 Java 클래스 이름에서 온 것이라 SQL 엔 안 맞음)
   // rule(사람이 고쳐 적은 규칙)이 있으면 그 앞글자·자릿수로: Java03 으로 올렸으면 다음은 Java04

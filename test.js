@@ -83,4 +83,5 @@ assert.strictEqual(KB.clash("main003", "Main003_2", ["Main003", "Main003_2"]), t
 assert.strictEqual(KB.clash("main003", "Main003", ["Main003"]), false);
 assert.strictEqual(KB.clash("New", "Main003", ["Main003"]), false);
 assert.strictEqual(KB.clash("Main003", undefined, ["Main003"]), false);
+assert.ok(new URL(KB.feedbackUrl("1.0", "UA")).searchParams.get("body").endsWith("확장 버전: 1.0\n브라우저: UA"));
 KB.blobSha("hello\n").then(sha => { assert.strictEqual(sha, "ce013625030ba8dba906f756967f9e9ca394464a"); console.log("ok"); });
