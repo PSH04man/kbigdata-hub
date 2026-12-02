@@ -15,6 +15,5 @@
   "web_accessible_resources": [
     { "resources": ["fonts/PretendardVariable.woff2"], "matches": ["https://portal.k-bigdata.kr/*"] }
   ],
-  "options_ui": { "page": "options.html", "open_in_tab": false },
   "action": { "default_popup": "options.html", "default_title": "K-BigData Hub 설정", "default_icon": { "16": "icons/icon16.png", "48": "icons/icon48.png" } }
 }

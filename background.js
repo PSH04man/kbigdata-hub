@@ -15,7 +15,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
     existing(msg).then(reply, err => reply({ names: [], setup: err.setup && err.message }));
     return true;
   }
-  if (msg.type === "openOptions") return void chrome.runtime.openOptionsPage(); // content script 는 직접 못 엶
+  if (msg.type === "openOptions") return void chrome.tabs.create({ url: chrome.runtime.getURL("options.html") }); // 옵션 메뉴는 두지 않음(아이콘 창과 겹침) → 설정 화면을 탭으로 엶
   upload(msg).then(done => reply({ ok: true, ...done }), err => reply({ ok: false, error: KB.friendly(err.message) }));
   return true; // 비동기 응답
 });
