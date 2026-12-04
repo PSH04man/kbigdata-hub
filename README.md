@@ -14,7 +14,7 @@
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black)
 ![No dependencies](https://img.shields.io/badge/dependencies-0-2ea44f)
 
-<img src="store/shots/v16_screenshot1.png" width="720" alt="문제를 맞히면 GitHub에 올릴지 묻는 확인 창">
+<img src="store/shots/v183_screenshot1.png" width="720" alt="문제를 맞히면 GitHub에 올릴지 묻는 확인 창과 다음 문제도 같은 이름으로 이어 가는 체크">
 
 </div>
 
@@ -48,15 +48,16 @@ k-bigdataPortal/
 - 450제는 README에 문제 문장과 입출력 예제도 함께 넣습니다. (설정에서 끌 수 있습니다)
 - 같은 문제를 다시 올리면 새 파일로 추가할지(`Main030_2`) 덮어쓸지 고릅니다. 확인 창을 꺼 두었어도 이때는 물어보며, 내용이 같으면 올리지 않습니다.
 - Java는 클래스 이름을 파일 이름에 맞춰 줍니다. (`Main` → `Main030`)
-- 올린 뒤 알림의 경로를 누르면 GitHub에서 그 파일이 열리고, 설정 창의 저장소 이름을 누르면 내 저장소가 열립니다.
-- 처음 설치하면 [안내 사이트](https://psh04man.github.io/kbigdata-hub-site/)가 한 번 열립니다. (업데이트 때는 열리지 않습니다)
+- 확인 창에서 이름을 `Java030`처럼 고치면 **다음 문제도 Java031처럼** 체크가 나옵니다. 켜고 올리면 다음 문제부터 그 이름으로 나오고, 다른 언어는 언어 이름(`Python030`)을 따라갑니다. 되돌리려면 `Main031`로 고쳐 적고 다시 켜면 됩니다.
+- 올린 뒤 알림의 경로를 누르면 GitHub에서 그 파일이 열리고, 설정 창의 저장소 칸 옆 **열기 ↗**를 누르면 내 저장소가 열립니다.
+- 처음 설치하면 [안내 사이트](https://psh04man.github.io/kbigdata-hub-site/)가 한 번 열립니다. (업데이트 때는 열리지 않습니다) 설정 창 아래 **설정 방법 보기**로 다시 열 수 있습니다.
 - 올리기에 실패하면 알림 카드의 **다시 올리기**로 바로 다시 시도합니다.
 - 채점에서 정답이 나오면 결과 아래에 **GitHub에 올리기** 버튼이 남아, 창을 닫았어도 다시 올릴 수 있습니다. 예전에 푼 문제는 다시 실행하면 됩니다.
 - Ubuntu는 이미 **맞혔어요** 기록이 있는 문제에 **GitHub에 올리기** 버튼이 생깁니다.
 - 확인 창 켜기·끄기, 문제 함께 올리기 켜기·끄기, 저장소·브랜치·폴더 설정, 라이트·다크 테마
 
 <div align="center">
-<img src="store/shots/v17_screenshot2.png" width="720" alt="설정 창과 저장 완료 알림">
+<img src="store/shots/v183_screenshot2.png" width="720" alt="설정 창과 GitHub에 올렸어요 알림">
 </div>
 
 ## 설치
