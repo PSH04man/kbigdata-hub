@@ -36,9 +36,9 @@ async function existing({ code, ...msg }) {
 async function config() {
   const cfg = await chrome.storage.local.get({ token: "", repo: "", branch: "", folder: KB.FOLDER });
   if (!cfg.token) throw need("GitHub 토큰과 저장소를 먼저 넣어 주세요.");
-  if (!KB.isKey(cfg.token)) throw need("GitHub 토큰에 한글이나 공백이 섞여 있어요. 설정에서 토큰만 다시 넣어 주세요.");
+  if (!KB.isKey(cfg.token)) throw need("토큰에 한글이나 빈칸이 섞였어요. 설정에서 토큰만 다시 붙여 넣어 주세요.");
   cfg.repo = KB.normRepo(cfg.repo); // 예전에 주소째 저장한 값도 받아 줌
-  if (!cfg.repo) throw need("설정의 저장소 설정에 '아이디/저장소' 형식으로 넣어 주세요. (예: hong/codingTest)");
+  if (!cfg.repo) throw need("설정에서 저장소를 hong/codingTest처럼 적어 주세요.");
   cfg.branch ||= branches[cfg.repo] ||= (await ok(await api(cfg, ""))).default_branch;
   return cfg;
 }
@@ -66,11 +66,11 @@ async function upload({ id, title, code, url, name, ext, problem, replace }) {
   const names = found.map(f => f.name);
   const old = names.includes(replace) ? replace : null;
   name = KB.fileName(name, ext) || old || KB.idName(id, ext); // 사람이 적은 이름이 우선
-  if (KB.clash(name, old, names)) throw new Error(`${name}.${ext} 은 다른 풀이 파일이에요. 다른 이름으로 올려 주세요.`);
+  if (KB.clash(name, old, names)) throw new Error(`${name}.${ext}라는 다른 풀이가 이미 있어요. 다른 이름으로 올려 주세요.`);
   const text = n => ext === "java" ? KB.renameClass(code, n) : code;
   const done = (path, note) => ({ path, note, url: KB.webUrl(cfg.repo, cfg.branch, path) });
   if (!old) {
-    for (const f of found) if (f.sha === await KB.blobSha(text(f.name))) return done(`${dir}/${f.name}.${ext}`, "이미 같은 코드가 있어 올리지 않았어요");
+    for (const f of found) if (f.sha === await KB.blobSha(text(f.name))) return done(`${dir}/${f.name}.${ext}`, "같은 코드가 이미 있어서 올리지 않았어요");
     name = KB.freeName(name, names);
   }
   // 덮어쓰며 새 이름을 주면 예전 파일은 지움
@@ -83,7 +83,7 @@ async function upload({ id, title, code, url, name, ext, problem, replace }) {
   const files = { [`${dir}/README.md`]: KB.readme({ id, title, url, name, date, ext, problem, names: all }), [path]: text(name) };
   if (drop) files[`${dir}/${drop}.${ext}`] = null;
   const same = (await commit(cfg, files, message)) === false;
-  return done(path, same ? "이미 같은 내용이라 커밋하지 않았어요" : "");
+  return done(path, same ? "바뀐 내용이 없어서 올리지 않았어요" : "");
 }
 
 // 여러 파일을 커밋 하나로 올리기 (Git Data API). 빈 저장소는 이 API가 안 돼서 파일별로 올림

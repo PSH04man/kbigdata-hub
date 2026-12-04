@@ -1,7 +1,7 @@
 // 자동 채점 '정답'(Java·C·Python·SQL)이나 '맞혔어요' 클릭(Ubuntu)을 잡아서 이름을 정하고 background 로 넘긴다
-const CHANGED = "포털 화면이 바뀌어서 문제 정보를 못 찾았어요. 확장프로그램 업데이트가 필요해요.";
-const STALE = "확장프로그램이 새로고침(업데이트)됐어요. 이 페이지를 새로고침한 뒤 다시 해 주세요.";
-const BAD_NAME = "이름에는 글자·숫자·_ 만 쓸 수 있고 숫자로 시작할 수 없어요.";
+const CHANGED = "포털 화면이 바뀌어서 문제를 못 읽었어요. 확장 프로그램을 업데이트해 주세요.";
+const STALE = "확장 프로그램이 업데이트됐어요. 이 페이지를 새로고침해 주세요.";
+const BAD_NAME = "이름은 글자, 숫자, _만 쓸 수 있어요. 숫자로 시작하면 안 돼요.";
 const stale = () => !chrome.runtime?.id && (card.show({ head: "새로고침이 필요해요", text: STALE, tone: "err" }), true); // 확장이 갈리면 옛 탭은 먹통
 // isTrusted: 사람이 누른 클릭만 (페이지 스크립트가 만든 클릭으로는 올리지 않음)
 document.addEventListener("click", e => {
@@ -37,7 +37,7 @@ function judged({ attributeName, target }) {
 function handle(found, url) {
   if (!found || stale()) return;
   if (found.broken) return card.show({ head: "올릴 수 없어요", text: CHANGED, tone: "err" });
-  if (!found.code.trim()) return card.show({ text: "작성한 답이 없어서 올리지 않았어요." });
+  if (!found.code.trim()) return card.show({ text: "답이 비어 있어서 올리지 않았어요." });
   solved(found, url);
 }
 
@@ -146,10 +146,11 @@ syncUploadButton();
 function solved(found, url = location.href) {
   const { id, title, code, ext, problem, draft, again, edited } = found;
   // 확인 창에 알려 줄 것. 있으면 설정과 상관없이 확인을 받음
-  const note = draft ? "화면에서 코드를 못 읽어, 포털에 임시 저장된 답을 올려요. 최신이 아닐 수 있어요."
-    : again ? "지금 화면에 있는 코드를 올려요. 포털 풀이 기록은 바뀌지 않아요."
-    : edited ? "채점에 통과한 코드를 올려요. 그 뒤에 고친 내용은 다시 실행해야 올라가요." : "";
-  chrome.storage.local.get({ askFirst: true, withProblem: true, folder: KB.FOLDER, theme: "", naming: {} }, async cfg => {
+  const note = draft ? "포털에 저장된 답으로 올려요. 방금 고친 부분은 빠질 수 있어요."
+    : again ? "지금 화면의 코드를 올려요. 포털 기록은 그대로예요."
+    : edited ? "정답 받은 뒤 고친 부분은 빠져요." : "";
+  chrome.storage.local.get({ askFirst: true, withProblem: true, folder: KB.FOLDER, theme: "", naming: {}, fileRule: null }, async cfg => {
+    const rule = cfg.fileRule || cfg.naming[ext]; // 기억한 이름 규칙 (없으면 1.8.2까지 배운 언어별 규칙)
     card.theme(cfg.theme);
     card.show({ text: "GitHub 확인 중…", keep: true });
     const had = await chrome.runtime.sendMessage({ type: "existingNames", id, title, ext, code }).catch(() => null);
@@ -162,17 +163,18 @@ function solved(found, url = location.href) {
     if (had?.same) return card.show({ head: "이미 올라가 있어요", path: had.same.path, url: had.same.url });
     const names = had?.names || [];
     const old = names.at(-1);
-    let name = KB.freeName(old || KB.idName(id, ext, cfg.naming[ext]), names), replace;
+    let name = KB.freeName(old || KB.idName(id, ext, rule), names), replace;
     // 이미 올린 풀이가 있으면 덮어쓸지 추가할지 골라야 해서, 설정과 상관없이 물어봄
     if (cfg.askFirst || note || old) {
-      const typed = await card.ask({ id, title, folder: KB.folderFor(cfg.folder, id, ext), name, ext, old, note });
+      const typed = await card.ask({ id, title, folder: KB.folderFor(cfg.folder, id, ext), name, ext, old, note, rule });
       if (typed === null) return card.show({ text: "올리지 않았어요." });
       replace = typed.replace;
       name = KB.fileName(typed.name, ext);
-      const problemText = !name ? BAD_NAME : KB.clash(name, replace, names) ? `${name}.${ext} 은 다른 풀이 파일이에요. 다른 이름을 적어 주세요.` : "";
+      const problemText = !name ? BAD_NAME : KB.clash(name, replace, names) ? `${name}.${ext}라는 다른 풀이가 이미 있어요. 다른 이름을 적어 주세요.` : "";
       if (problemText) return card.show({ text: problemText, tone: "err", action: ["다시 입력", () => stale() || solved(found, url)] });
-      const rule = KB.nameRule(name, id); // 고쳐 적은 이름 규칙은 언어별로 기억해 다음 문제에도 (Java03 → Java04)
-      if (rule) chrome.storage.local.set({ naming: { ...cfg.naming, [ext]: rule } });
+      // '다음 문제도 ~처럼'을 켰을 때만 이 이름 규칙을 기억해 다음 문제부터 씀 (모든 언어에 같이)
+      const next = typed.keep && KB.nameRule(name, id);
+      if (next) chrome.storage.local.set({ fileRule: next });
     }
     send({ id, code, title, name, url, ext, replace, problem: cfg.withProblem ? problem : null });
   });
@@ -197,7 +199,7 @@ function readProblem() {
 function send(msg) {
   card.show({ text: "GitHub에 올리는 중…", keep: true });
   chrome.runtime.sendMessage(msg, res => res?.ok
-    ? card.show({ head: "저장했어요", text: res.note, path: res.path, url: res.url, tone: "ok" })
+    ? card.show({ head: res.note ? "이미 올라가 있어요" : "GitHub에 올렸어요", text: res.note, path: res.path, url: res.url, tone: "ok" })
     // 채점한 문제는 '맞혔어요'가 비활성이라, 다시 올리는 버튼은 여기에 있어야 함
     : card.show({ head: "올리지 못했어요", text: res?.error || chrome.runtime.lastError?.message, tone: "err", action: ["다시 올리기", () => stale() || send(msg)] }));
 }
@@ -220,8 +222,8 @@ const card = (() => {
     .dim .c { position: static; width: 380px; padding: 24px; animation: pop .18s ease-out; outline: none; }
     @keyframes pop { from { transform: scale(.96); opacity: 0; } }
     h3 { margin: 0 0 4px; font-size: 18px; font-weight: 700; }
-    p { margin: 0; color: var(--sub); font-size: 13px; word-break: keep-all; overflow-wrap: anywhere; }
-    p + p { margin-top: 8px; }
+    p { margin: 0; color: var(--sub); font-size: 13px; word-break: keep-all; overflow-wrap: anywhere; text-wrap: pretty; }
+    p + p, fieldset + p, a.path + p { margin-top: 8px; }
     .path { margin-top: 8px; padding: 10px 12px; border-radius: 10px; background: var(--fill); }
     .path span { display: inline-block; max-width: 100%; }
     a.path { display: flex; gap: 8px; align-items: center; color: var(--sub); font-size: 13px; text-decoration: none; word-break: keep-all; overflow-wrap: anywhere; }
@@ -230,6 +232,13 @@ const card = (() => {
     .ok h3 { color: var(--green); } .err h3 { color: var(--red); }
     fieldset { margin: 12px 0 0; padding: 0; border: 0; } legend { padding: 0; font-weight: 700; font-size: 14px; }
     label { display: flex; gap: 8px; margin-top: 6px; font-size: 13px; cursor: pointer; overflow-wrap: anywhere; }
+    label small { display: block; color: var(--sub); font-size: 12px; }
+    .keep { align-items: center; margin-top: 10px; color: var(--text); } .keep[hidden] { display: none; } .keep b { font-weight: 600; }
+    .keep input { appearance: none; flex: none; display: grid; place-items: center; width: 20px; height: 20px; margin: 0;
+                  border: 1.5px solid #c6c6c6; border-radius: 50%; background: var(--bg); cursor: pointer; }
+    .keep input:checked { border-color: var(--main); background: var(--main); }
+    .keep input:checked::after { content: ""; width: 5px; height: 9px; border: solid var(--on); border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
+    .keep input:focus-visible { outline: 2px solid var(--main); outline-offset: 2px; }
     .name { width: 100%; box-sizing: border-box; height: 44px; margin: 14px 0 4px; padding: 0 14px; border: 2px solid transparent;
             border-radius: 12px; background: var(--fill); color: var(--text); font: inherit; outline: none; }
     .name:focus { border-color: var(--main); }
@@ -253,6 +262,7 @@ const card = (() => {
     root.innerHTML = `<style>${css}</style>${box}`;
   }
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+  const lines = s => esc(s).replace(/\. +/g, ".<br>").replace(/'다시 올리기'|확장 프로그램/g, m => m.replace(" ", "&nbsp;"));
   // 경로는 '/' 단위로 묶어 폴더 이름 중간에서 줄이 끊기지 않게
   const segments = s => String(s).split("/").map((part, i, all) => `<span>${esc(part)}${i < all.length - 1 ? "/" : ""}</span>`).join("");
   const close = () => { if (root) root.innerHTML = ""; };
@@ -265,7 +275,7 @@ const card = (() => {
     // action: [버튼 이름, 할 일]. 있으면 누를 때까지 카드를 닫지 않음
     show({ head = "", text = "", path = "", url = "", tone = "", keep = false, action }) {
       const where = url ? `<a class="path" href="${esc(url)}" target="_blank" rel="noopener" title="GitHub에서 보기"><span>${segments(path)}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>` : "";
-      mount((head ? `<h3>${esc(head)}</h3>` : "") + where + (text || !url ? `<p>${esc(text)}</p>` : "")
+      mount((head ? `<h3>${esc(head)}</h3>` : "") + where + (text || !url ? `<p>${lines(text)}</p>` : "")
         + (action ? `<div class="btns"><button class="no">닫기</button><button class="yes">${esc(action[0])}</button></div>` : ""), tone);
       if (action) {
         root.querySelector(".no").onclick = close;
@@ -279,19 +289,28 @@ const card = (() => {
         start();
       }
     },
-    ask({ id, title, folder, name, ext = "java", old, note }) {
+    ask({ id, title, folder, name, ext = "java", old, note, rule }) {
       mount(`<h3 id="kbh">GitHub에 올릴까요?</h3><p>[${esc(id)}] ${esc(title)}</p>
         <p class="path">${segments(folder + "/")}<br>${segments(KB.dirName(id, title) + "/(이름)." + ext)}</p>
         ${old ? `<fieldset><legend>이미 올린 풀이가 있어요</legend>
-          <label><input type="radio" name="how" value="add" checked> 새 파일로 추가 (예전 풀이는 그대로)</label>
-          <label><input type="radio" name="how" value="replace"> ${esc(old)}.${ext} 덮어쓰기 (이름을 바꾸면 이 파일은 지워져요)</label></fieldset>` : ""}
-        ${note ? `<p>${esc(note)}</p>` : ""}
+          <label><input type="radio" name="how" value="add" checked> 예전 풀이는 두고 새 파일로 올리기</label>
+          <label><input type="radio" name="how" value="replace"> <span>${esc(old)}.${ext}에 덮어쓰기<small>덮어쓸 때 이름을 바꾸면 ${esc(old)}.${ext}는 지워져요</small></span></label></fieldset>` : ""}
+        ${note ? `<p>${lines(note)}</p>` : ""}
         <input class="name" aria-label="파일 이름" value="${esc(name)}" spellcheck="false">
+        <label class="keep" hidden><input type="checkbox"> <span>다음 문제도 <b></b>처럼</span></label>
         <div class="btns"><button class="no">취소</button><button class="yes">올리기</button></div>`, "", true);
       const input = root.querySelector(".name");
       input.focus(); input.select();
-      for (const radio of root.querySelectorAll("[name=how]")) radio.onchange = () => { input.value = radio.value === "add" ? name : old; };
-      const answer = () => ({ name: input.value, replace: root.querySelector("[value=replace]:checked") ? old : undefined });
+      // 이름을 '글자 + 문제 번호' 꼴로 고치면 '다음 문제도 Java022처럼'이 나옴. 지금 규칙과 같으면 안 나옴
+      const keep = root.querySelector(".keep"), keepBox = keep.querySelector("input");
+      const showKeep = () => {
+        const r = KB.nameRule(input.value.trim().replace(new RegExp(`\\.${ext}$`, "i"), ""), id), nextId = KB.nextId(id);
+        keep.hidden = !r || KB.idName(nextId, ext, r) === KB.idName(nextId, ext, rule);
+        if (r) keep.querySelector("b").textContent = KB.idName(nextId, ext, r);
+      };
+      input.addEventListener("input", showKeep);
+      for (const radio of root.querySelectorAll("[name=how]")) radio.onchange = () => { input.value = radio.value === "add" ? name : old; showKeep(); };
+      const answer = () => ({ name: input.value, replace: root.querySelector("[value=replace]:checked") ? old : undefined, keep: !keep.hidden && keepBox.checked });
       return new Promise(done => {
         const finish = v => { close(); done(v); };
         root.querySelector(".no").onclick = () => finish(null);
@@ -302,7 +321,7 @@ const card = (() => {
           if (ev.key === "Escape") return finish(null); // 선택지·버튼에 초점이 있어도 닫힘
           if (ev.key !== "Tab") return;
           // 처음·끝에서 Tab 이 뒤 화면으로 나가지 않게 창 안에서 돌림 (고르지 않은 선택지는 Tab 으로 못 가므로 뺌)
-          const items = [...root.querySelectorAll("input:not([type=radio]:not(:checked)), button")], at = items.indexOf(root.activeElement);
+          const items = [...root.querySelectorAll("input:not([type=radio]:not(:checked)), button")].filter(e => e.offsetParent), at = items.indexOf(root.activeElement);
           if (ev.shiftKey ? at <= 0 : at === items.length - 1) { ev.preventDefault(); items.at(ev.shiftKey ? -1 : 0).focus(); }
         };
         // 창 바깥(어두운 곳) 클릭이면 닫음. 창 안에서 글자를 끌다 밖에서 놓은 것은 제외

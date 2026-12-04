@@ -8,7 +8,7 @@ const KB = {
   },
   // 네트워크 오류 같은 영어 메시지를 한국어로
   friendly(message) {
-    return /failed to fetch|networkerror|load failed/i.test(message) ? "인터넷에 연결할 수 없어요. 연결을 확인하고 '다시 올리기'를 눌러 주세요." : message;
+    return /failed to fetch|networkerror|load failed/i.test(message) ? "인터넷 연결이 끊겼어요. 연결한 뒤 '다시 올리기'를 눌러 주세요." : message;
   },
   // API 오류 코드 → 한국어 설명
   explain(service, status) {
@@ -16,9 +16,9 @@ const KB = {
       GitHub: {
         401: "토큰이 틀렸거나 만료됐어요. 설정에서 토큰을 새로 넣어 주세요.",
         403: "토큰에 쓰기 권한이 없어요. 토큰의 Contents 권한을 Read and write로 바꿔 주세요.",
-        404: "저장소·브랜치를 못 찾았어요. 설정의 저장소 이름과 토큰의 저장소 선택을 확인해 주세요.",
-        409: "같은 파일이 동시에 바뀌었어요. '다시 올리기'를 눌러 주세요.",
-        422: "GitHub가 요청을 거절했어요. 폴더·파일 이름을 확인해 주세요.",
+        404: "저장소나 브랜치를 못 찾았어요. 저장소 이름이 맞는지 확인해 주세요. 토큰을 만들 때 이 저장소를 골랐는지도 봐 주세요.",
+        409: "방금 같은 파일이 바뀌었어요. '다시 올리기'를 눌러 주세요.",
+        422: "GitHub에 올리지 못했어요. 폴더와 파일 이름을 확인해 주세요.",
       },
     }[service]?.[status];
     return `${service} ${status}: ${msg || "알 수 없는 오류예요."}`;
@@ -35,16 +35,25 @@ const KB = {
   },
   FOLDER: "k-bigdataPortal/기초350/Java", // 350제 Java 기본 폴더
   // 기본 이름: JAVA-030 → Main030, SQL-030 → Query030 (Main 은 Java 클래스 이름에서 온 것이라 SQL 엔 안 맞음)
-  // rule(사람이 고쳐 적은 규칙)이 있으면 그 앞글자·자릿수로: Java03 으로 올렸으면 다음은 Java04
+  // rule(설정의 파일 이름 규칙)이 있으면 그 앞글자·자릿수로. kind: main(Main/Query) · lang(Java, Python …) · custom(prefix)
+  // width 는 번호 자릿수 (3 → 021, 1 → 21). 1.8.2까지 확인 창에서 배운 { prefix, width } 도 그대로 씀
   idName(id, ext, rule) {
-    const num = String(id).match(/\d+$/)?.[0] || "";
-    if (rule && num) return rule.prefix + String(+num).padStart(rule.width, "0");
-    return (ext === "sql" ? "Query" : "Main") + num;
+    const num = String(id).match(/\d+$/)?.[0] || "", base = ext === "sql" ? "Query" : "Main";
+    if (!rule || !num) return base + num;
+    const kind = rule.kind || "custom";
+    const front = kind === "lang" ? KB.lang(id).dir : kind === "custom" && rule.prefix ? rule.prefix : base;
+    return front + String(+num).padStart(rule.width || num.length, "0");
   },
   // 적은 이름이 '글자 + 이 문제 번호' 꼴이면 그 규칙, 아니면 null (Main003_2·삼각형 같은 한 번짜리 이름은 규칙이 아님)
   nameRule(name, id) {
     const m = String(name).match(/^(\D*)(\d+)$/), num = String(id).match(/\d+$/)?.[0];
-    return m && num && +m[2] === +num ? { prefix: m[1], width: m[2].length } : null;
+    if (!m || !num || +m[2] !== +num) return null;
+    const kind = m[1] === KB.lang(id).dir ? "lang" : /^(Main|Query)$/.test(m[1]) ? "main" : "custom";
+    return { kind, prefix: kind === "custom" ? m[1] : "", width: m[2] === String(+num) && m[2].length < num.length ? 1 : m[2].length };
+  },
+  // 다음 문제 번호: JAVA-021 → JAVA-022 (확인 창의 '예:' 보기용)
+  nextId(id) {
+    return String(id).replace(/\d+$/, d => String(+d + 1).padStart(d.length, "0"));
   },
   // 이미 있는 이름이면 _2, _3 … 을 붙임 (윈도우에서 clone 하므로 대소문자는 같은 이름으로 봄)
   freeName(name, names) {

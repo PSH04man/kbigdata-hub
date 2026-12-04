@@ -9,7 +9,16 @@ assert.strictEqual(KB.idName("X"), "Main");
 assert.strictEqual(KB.idName("SQL-030", "sql"), "Query030");
 assert.strictEqual(KB.idName("C-003", "c"), "Main003");
 // 고쳐 적은 이름 규칙: Java03 으로 올리면 다음 문제는 Java04, 세 자리 번호는 그대로
-assert.strictEqual(JSON.stringify(KB.nameRule("Java03", "JAVA-003")), '{"prefix":"Java","width":2}');
+assert.strictEqual(JSON.stringify(KB.nameRule("Java03", "JAVA-003")), '{"kind":"lang","prefix":"","width":2}');
+assert.strictEqual(JSON.stringify(KB.nameRule("Q021", "JAVA-021")), '{"kind":"custom","prefix":"Q","width":3}');
+// 설정의 규칙은 모든 언어에 같이: 언어 이름이면 Python021, Main 이면 SQL 은 Query
+assert.strictEqual(KB.idName("PY-021", "py", { kind: "lang", prefix: "", width: 3 }), "Python021");
+assert.strictEqual(KB.idName("SQL-021", "sql", { kind: "main", prefix: "", width: 1 }), "Query21");
+assert.strictEqual(KB.idName("C-021", "c", { kind: "custom", prefix: "Q", width: 3 }), "Q021");
+assert.strictEqual(KB.idName("C-021", "c", { kind: "custom", prefix: "", width: 3 }), "Main021"); // 앞글자를 비우면 기본
+assert.strictEqual(KB.nextId("JAVA-099"), "JAVA-100");
+assert.strictEqual(KB.nameRule("Q21", "JAVA-021").width, 1); // 021 문제에 21 → 0을 안 붙임
+assert.strictEqual(KB.idName("JAVA-005", "java", KB.nameRule("Q21", "JAVA-021")), "Q5");
 assert.strictEqual(KB.idName("JAVA-004", "java", KB.nameRule("Java03", "JAVA-003")), "Java04");
 assert.strictEqual(KB.idName("JAVA-100", "java", KB.nameRule("Java03", "JAVA-003")), "Java100");
 assert.strictEqual(KB.idName("JAVA-004", "java", KB.nameRule("Main003", "JAVA-003")), "Main004");
@@ -84,4 +93,7 @@ assert.strictEqual(KB.clash("main003", "Main003", ["Main003"]), false);
 assert.strictEqual(KB.clash("New", "Main003", ["Main003"]), false);
 assert.strictEqual(KB.clash("Main003", undefined, ["Main003"]), false);
 assert.ok(new URL(KB.feedbackUrl("1.0", "UA")).searchParams.get("body").endsWith("확장 버전: 1.0\n브라우저: UA"));
+// 아이콘에 마우스를 올리면 뜨는 글의 버전은 manifest 버전과 같아야 함
+const manifest = require("./manifest.json");
+assert.ok(manifest.action.default_title.endsWith("v" + manifest.version));
 KB.blobSha("hello\n").then(sha => { assert.strictEqual(sha, "ce013625030ba8dba906f756967f9e9ca394464a"); console.log("ok"); });

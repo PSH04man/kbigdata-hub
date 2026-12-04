@@ -21,8 +21,8 @@
          font: 15px/1.5 "Pretendard", -apple-system, "Malgun Gothic", sans-serif; }
   h1 { font-size: 20px; font-weight: 700; margin: 0 0 2px; letter-spacing: -0.3px; }
   .desc { color: var(--sub); font-size: 13px; margin: 0 0 14px; }
-  #repo-link { display: inline-block; margin: 0 0 4px; color: var(--link); font-size: 13px; text-decoration: none; overflow-wrap: anywhere; }
-  #repo-link:hover { text-decoration: underline; } #repo-link[hidden] { display: none; }
+  a.peek { display: flex; align-items: center; text-decoration: none; } a.peek[hidden] { display: none; }
+  #repo { padding-right: 76px; }
   .field { margin-bottom: 12px; }
   .label { display: block; color: var(--body); font-size: 13px; font-weight: 600; margin: 0 0 6px; }
   input[type=text], input[type=password] { width: 100%; height: 42px; padding: 0 14px; border: 2px solid transparent;
@@ -52,8 +52,9 @@
          font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; transition: background .15s, transform .1s; }
   .cta:hover { background: var(--blue-d); }
   .cta:active { transform: scale(.98); }
-  #feedback { display: block; text-align: center; color: var(--sub); font-size: 12px; text-decoration: none; margin-top: 2px; }
-  #feedback:hover { color: var(--link); text-decoration: underline; }
+  .links { display: flex; justify-content: center; gap: 16px; margin-top: 2px; }
+  .links a { color: var(--sub); font-size: 12px; text-decoration: none; }
+  .links a:hover { color: var(--link); text-decoration: underline; }
   #status { text-align: center; color: var(--link); font-size: 13px; font-weight: 600; min-height: 18px; margin-top: 4px; }
 </style>
 
@@ -64,7 +65,6 @@
     <button type="button" role="radio" data-theme="dark" title="다크 모드" aria-label="다크 모드">☾</button>
   </div>
 </div>
-<a id="repo-link" target="_blank" rel="noopener" title="내 저장소 열기" hidden></a>
 <p class="desc">문제를 맞히면 내 코드를 GitHub에 올려요.</p>
 
 <div class="field">
@@ -72,25 +72,29 @@
   <span class="pw"><input id="token" type="password" placeholder="github_pat_…" autocomplete="off"><button type="button" class="peek" data-for="token" aria-label="토큰 보기" aria-pressed="false">보기</button></span>
 </div>
 
+<div class="field">
+  <label class="label" for="repo">저장소</label>
+  <span class="pw"><input id="repo" type="text" placeholder="아이디/저장소"><a class="peek" id="repo-open" target="_blank" rel="noopener" title="GitHub에서 내 저장소 열기" hidden>열기 ↗</a></span>
+</div>
+
 <label class="row">
-  <div><b>올리기 전에 물어보기</b><span>이름을 확인하고 올려요. 끄면 정답이 나오는 즉시 올리고, 이미 올린 문제만 물어봐요</span></div>
+  <div><b>올리기 전에 물어보기</b><span>끄면 정답이 나오는 즉시 올려요</span></div>
   <span class="switch"><input id="askFirst" type="checkbox"><i></i></span>
 </label>
 
 <label class="row">
-  <div><b>문제도 함께 올리기</b><span>README에 문제와 입출력 예제를 넣어요</span></div>
+  <div><b>문제도 함께 올리기</b><span>README에 문제와 예제가 같이 들어가요</span></div>
   <span class="switch"><input id="withProblem" type="checkbox"><i></i></span>
 </label>
 
 <details>
-  <summary>저장소 설정</summary>
-  <div class="field"><label class="label" for="repo">저장소</label><input id="repo" type="text" placeholder="아이디/저장소"></div>
-  <div class="field"><label class="label" for="branch">브랜치</label><input id="branch" type="text" placeholder="비우면 기본 브랜치"></div>
-  <div class="field"><label class="label" for="folder">폴더</label><input id="folder" type="text" aria-describedby="folder-note"><p class="desc" id="folder-note">450제용 폴더예요.</p></div>
+  <summary>브랜치·폴더 바꾸기</summary>
+  <div class="field"><label class="label" for="branch">브랜치</label><input id="branch" type="text" placeholder="비워 두면 기본 브랜치에 올려요"></div>
+  <div class="field"><label class="label" for="folder">폴더</label><input id="folder" type="text" aria-describedby="folder-note"><p class="desc" id="folder-note">Java 풀이가 올라가는 폴더예요. 다른 언어는 바로 옆에 언어 이름으로 폴더가 생겨요.</p></div>
 </details>
 
 <button class="cta" id="save">저장하기</button>
 <div id="status" role="status"></div>
-<a id="feedback" href="https://github.com/PSH04man/kbigdata-hub/issues/new" target="_blank" rel="noopener">개발자에게 의견 보내기 ↗</a>
+<div class="links"><a href="https://psh04man.github.io/kbigdata-hub-site/" target="_blank" rel="noopener">설정 방법 보기 ↗</a><a id="feedback" href="https://github.com/PSH04man/kbigdata-hub/issues/new" target="_blank" rel="noopener">의견 보내기 ↗</a></div>
 <script src="lib.js"></script>
 <script src="options.js"></script>
