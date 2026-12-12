@@ -208,13 +208,12 @@ function send(msg) {
 const card = (() => {
   let host, root, timer;
   const css = `
-    @font-face { font-family: "Pretendard"; font-weight: 45 920; src: url(${chrome.runtime.getURL("fonts/PretendardVariable.woff2")}) format("woff2-variations"); }
     /* 색: IBM Carbon Design System (Apache-2.0), 강조색(--main)만 포털 남색 */
     :host { --bg:#fff; --text:#161616; --sub:#6f6f6f; --fill:#f4f4f4; --main:#173b80; --on:#fff; --red:#da1e28; --green:#198038; }
     :host([data-theme=dark]) { --bg:#262626; --text:#f4f4f4; --sub:#c6c6c6; --fill:#393939; --main:#78a9ff; --on:#161616; --red:#ff8389; --green:#42be65; }
     .c { position: fixed; right: 24px; bottom: 24px; z-index: 2147483647; width: 340px; padding: 20px; border-radius: 20px;
          background: var(--bg); color: var(--text); box-shadow: 0 8px 32px rgba(0,0,0,.18);
-         font: 15px/1.5 "Pretendard", -apple-system, "Malgun Gothic", sans-serif; animation: up .2s ease-out; }
+         font: 15px/1.5 "KB Hub Pretendard", -apple-system, "Malgun Gothic", sans-serif; animation: up .2s ease-out; }
     @keyframes up { from { transform: translateY(12px); opacity: 0; } }
     /* 확인 창: 화면 가운데 모달, 뒤는 어둡게 */
     .dim { position: fixed; inset: 0; z-index: 2147483647; background: rgba(0,0,0,.45); display: grid; place-items: center; animation: fade .15s; }
@@ -250,6 +249,8 @@ const card = (() => {
     if (host) return;
     host = document.createElement("kb-hub-card");
     root = host.attachShadow({ mode: "open" });
+    // 글꼴은 shadow DOM 안의 @font-face 로는 안 먹어서 페이지에 등록. 이름이 Pretendard 면 포털 글꼴까지 바뀌므로 따로 붙임
+    document.fonts.add(new FontFace("KB Hub Pretendard", `url(${chrome.runtime.getURL("fonts/PretendardVariable.woff2")})`, { weight: "45 920" }));
     document.documentElement.append(host);
   }
   function mount(html, cls = "", modal = false) {
