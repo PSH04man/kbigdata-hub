@@ -7,12 +7,16 @@ K-BigData Hub
 포털 기초 코딩(Java·C·Python·SQL·Ubuntu) 문제를 맞히면 내 답을 GitHub에 올립니다.
 
 ## 카테고리
-도구 (Tools) — 또는 교육 (Education)
+교육 (Education)
 
 ## 언어
 한국어
 
 ## 상세 설명
+빅데이터소프트웨어공학과 학생 포털(portal.k-bigdata.kr)에서만 쓰는 확장이에요.
+포털 계정이 있는 우리 학과 학생을 위해 만들었어요.
+사용 안내: https://psh04man.github.io/kbigdata-hub-site/
+
 포털에서 푼 코드, 정답이 나오면 바로 내 GitHub에 쌓여요.
 복사해서 파일 만들 필요가 없어요.
 
@@ -59,9 +63,13 @@ Works only on portal.k-bigdata.kr (student portal, login required), so reviewers
 Guide: https://psh04man.github.io/kbigdata-hub-site/
 ```
 
+## 홈페이지 URL
+https://psh04man.github.io/kbigdata-hub-site/
+
 ## 개인정보처리방침 URL
 https://gist.github.com/PSH04man/b8c225e20499e2a76c132e46a57e10af
 
 ## 필요한 이미지
 - 아이콘 128×128: icons/icon128.png
-- 스크린샷 1280×800: store/shots/v183_screenshot1.png(확인 창), v183_screenshot2.png(설정 창·알림). shot1.html·shot2.html 을 크롬 --allow-file-access-from-files 로 열어 다시 찍을 수 있음
+- 스크린샷 1280×800, 5장 (2026-12-12 제출, 원본은 저장소 밖에 보관): 맞힌 코드가 바로 GitHub에 / 문제마다 폴더 하나 / 다시 풀어도 깔끔하게 / SQL은 표로 정리 / 처음 한 번만 설정해요
+- README용 그림: store/shots/v183_screenshot1.png(확인 창), v183_screenshot2.png(설정 창·알림). shot1.html·shot2.html 을 크롬 --allow-file-access-from-files 로 열어 다시 찍을 수 있음
