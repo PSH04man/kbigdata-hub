@@ -2,8 +2,8 @@ importScripts("lib.js");
 
 // 처음 설치하면 안내 사이트를 한 번 엶 (업데이트 때는 열지 않음). tabs.create 는 권한이 필요 없음
 const GUIDE = "https://psh04man.github.io/kbigdata-hub-site/?installed=1";
-// 확장을 지우면 크롬이 여는 익명 설문. 주소에 사용자 정보는 붙이지 않음
-const GOODBYE = "https://docs.google.com/forms/d/e/1FAIpQLSeqHp6gAHxSGZH6L1IQj9XsIURrY9OkRVT8y02FbTkNwzgPCw/viewform";
+// 확장을 지우면 크롬이 여는 익명 설문(안내 사이트의 goodbye.html, 답은 구글 폼으로). 주소에 사용자 정보는 붙이지 않음
+const GOODBYE = "https://psh04man.github.io/kbigdata-hub-site/goodbye.html";
 chrome.runtime.onInstalled.addListener(({ reason }) => {
   chrome.runtime.setUninstallURL(GOODBYE); // 크롬이 기억해서 설치·업데이트 때만 정하면 됨
   if (reason === "install") chrome.tabs.create({ url: GUIDE });
