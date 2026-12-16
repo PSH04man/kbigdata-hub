@@ -139,5 +139,42 @@ const KB = {
     for (const b of new TextEncoder().encode(text)) bin += String.fromCharCode(b);
     return btoa(bin);
   },
+  // 기초 450제 문제 번호 → 비트 자리(0~449). 범위 밖이면 -1
+  // Java 0~99, C 100~199, Python 200~299, SQL 300~399, Ubuntu 400~449 (problems.json 순서가 바뀌어도 안 흔들림)
+  problemBit(id) {
+    const m = String(id || "").trim().toUpperCase().match(/^([A-Z]+)[-_ ]?(\d+)$/);
+    if (!m) return -1;
+    const ranges = { JAVA: [0, 100], C: [100, 100], PY: [200, 100], PYTHON: [200, 100], SQL: [300, 100], LINUX: [400, 50], UBUNTU: [400, 50] };
+    const r = ranges[m[1]], n = +m[2];
+    return r && n >= 1 && n <= r[1] ? r[0] + n - 1 : -1;
+  },
+  // 푼 문제 기록에 새 풀이를 더함 (원본 객체는 건드리지 않음)
+  recordSolved(prev, id, date) {
+    const bit = KB.problemBit(id);
+    if (bit < 0) return prev || null;
+    const set = new Set(Array.isArray(prev?.bits) ? prev.bits.filter(b => Number.isInteger(b) && b >= 0 && b < 450) : []);
+    set.add(bit);
+    const d = /^\d{4}-\d{2}-\d{2}$/.test(date || "") ? date : "";
+    const firstDate = prev?.firstDate || d;
+    const lastDate = d && (!prev?.lastDate || d >= prev.lastDate) ? d : (prev?.lastDate || d);
+    const firstBit = Number.isInteger(prev?.firstBit) && prev.firstBit >= 0 && prev.firstBit < 450 ? prev.firstBit : bit;
+    return { bits: [...set].sort((a, b) => a - b), firstDate, lastDate, firstBit };
+  },
+  // 삭제 설문 주소 만들기: 푼 문제 450비트(76자) + 첫/마지막 날짜만 '#' 뒤(서버로 안 가는 자리)에 붙임
+  uninstallUrl(baseUrl, solved) {
+    const bits = Array.isArray(solved?.bits) ? solved.bits.filter(b => Number.isInteger(b) && b >= 0 && b < 450) : [];
+    if (!bits.length) return baseUrl;
+    const bytes = new Uint8Array(57);
+    for (const b of bits) bytes[b >> 3] |= 1 << (b & 7);
+    let bin = "";
+    for (const byte of bytes) bin += String.fromCharCode(byte);
+    const b64 = btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    const p = new URLSearchParams({ v: "1", b: b64 });
+    const compact = s => String(s || "").replace(/-/g, "");
+    if (/^\d{8}$/.test(compact(solved.firstDate))) p.set("f", compact(solved.firstDate));
+    if (/^\d{8}$/.test(compact(solved.lastDate))) p.set("l", compact(solved.lastDate));
+    if (Number.isInteger(solved.firstBit) && solved.firstBit >= 0 && solved.firstBit < 450) p.set("a", String(solved.firstBit));
+    return `${baseUrl}#${p.toString()}`;
+  },
 };
 globalThis.KB = KB;

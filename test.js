@@ -93,6 +93,35 @@ assert.strictEqual(KB.clash("main003", "Main003", ["Main003"]), false);
 assert.strictEqual(KB.clash("New", "Main003", ["Main003"]), false);
 assert.strictEqual(KB.clash("Main003", undefined, ["Main003"]), false);
 assert.ok(new URL(KB.feedbackUrl("1.0", "UA")).searchParams.get("body").endsWith("확장 버전: 1.0\n브라우저: UA"));
+// 삭제 설문용 푼 문제 비트맵(0~449) · 날짜 · URL 생성(1023자 제한 이내, '#' 뒤에만 담김)
+assert.strictEqual(KB.problemBit("JAVA-001"), 0);
+assert.strictEqual(KB.problemBit("JAVA-100"), 99);
+assert.strictEqual(KB.problemBit("C-001"), 100);
+assert.strictEqual(KB.problemBit("PY-001"), 200);
+assert.strictEqual(KB.problemBit("SQL-001"), 300);
+assert.strictEqual(KB.problemBit("LINUX-001"), 400);
+assert.strictEqual(KB.problemBit("LINUX-050"), 449);
+assert.strictEqual(KB.problemBit("LINUX-051"), -1);
+assert.strictEqual(KB.problemBit("SPRING-001"), -1);
+let sv = KB.recordSolved(null, "PY-001", "2026-09-04");
+sv = KB.recordSolved(sv, "C-093", "2026-10-19");
+sv = KB.recordSolved(sv, "JAVA-001", "2026-12-16");
+sv = KB.recordSolved(sv, "PY-001", "2026-12-16"); // 중복 풀이는 한 번만
+sv = KB.recordSolved(sv, "SPRING-001", "2026-12-16"); // 450제 밖은 무시
+assert.deepStrictEqual(sv, { bits: [0, 192, 200], firstDate: "2026-09-04", lastDate: "2026-12-16", firstBit: 200 });
+assert.strictEqual(KB.uninstallUrl("https://ex.test/goodbye.html", null), "https://ex.test/goodbye.html");
+const u = KB.uninstallUrl("https://ex.test/goodbye.html", sv);
+assert.ok(u.startsWith("https://ex.test/goodbye.html#") && u.length < 255);
+const hp = new URLSearchParams(u.slice(u.indexOf("#") + 1));
+assert.strictEqual(hp.get("v"), "1");
+assert.strictEqual(hp.get("f"), "20260904");
+assert.strictEqual(hp.get("l"), "20261216");
+assert.strictEqual(hp.get("a"), "200");
+const rawBytes = Buffer.from(hp.get("b").replace(/-/g, "+").replace(/_/g, "/"), "base64");
+assert.strictEqual(rawBytes.length, 57);
+const decoded = [];
+for (let i = 0; i < 450; i++) if (rawBytes[i >> 3] & (1 << (i & 7))) decoded.push(i);
+assert.deepStrictEqual(decoded, [0, 192, 200]);
 // 아이콘에 마우스를 올리면 뜨는 글의 버전은 manifest 버전과 같아야 함
 const manifest = require("./manifest.json");
 assert.ok(manifest.action.default_title.endsWith("v" + manifest.version));

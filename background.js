@@ -2,10 +2,15 @@ importScripts("lib.js");
 
 // 처음 설치하면 안내 사이트를 한 번 엶 (업데이트 때는 열지 않음). tabs.create 는 권한이 필요 없음
 const GUIDE = "https://psh04man.github.io/kbigdata-hub-site/?installed=1";
-// 확장을 지우면 크롬이 여는 익명 설문(안내 사이트의 goodbye.html, 답은 구글 폼으로). 주소에 사용자 정보는 붙이지 않음
+// 확장을 지우면 크롬이 여는 익명 설문(안내 사이트의 goodbye.html, 답은 구글 폼으로).
+// 푼 문제 비트맵·첫/마지막 날짜만 '#' 뒤(서버로 전송 안 됨)에 붙여 마무리 요약에 씀
 const GOODBYE = "https://psh04man.github.io/kbigdata-hub-site/goodbye.html";
+async function syncUninstallUrl(solved) {
+  const data = solved !== undefined ? solved : (await chrome.storage.local.get({ solved: null })).solved;
+  chrome.runtime.setUninstallURL(KB.uninstallUrl(GOODBYE, data));
+}
 chrome.runtime.onInstalled.addListener(({ reason }) => {
-  chrome.runtime.setUninstallURL(GOODBYE); // 크롬이 기억해서 설치·업데이트 때만 정하면 됨
+  syncUninstallUrl(); // 업데이트 때 기존 푼 기록 해시가 지워지지 않게 저장된 값으로 설정
   if (reason === "install") chrome.tabs.create({ url: GUIDE });
   chrome.contextMenus.create({ id: "feedback", title: "개발자에게 의견 보내기", contexts: ["action"] }); // 아이콘 우클릭 메뉴 (크롬이 기억해서 설치·업데이트 때만 만듦)
 });
@@ -86,7 +91,19 @@ async function upload({ id, title, code, url, name, ext, problem, replace }) {
   const files = { [`${dir}/README.md`]: KB.readme({ id, title, url, name, date, ext, problem, names: all }), [path]: text(name) };
   if (drop) files[`${dir}/${drop}.${ext}`] = null;
   const same = (await commit(cfg, files, message)) === false;
+  await rememberSolved(id, date);
   return done(path, same ? "바뀐 내용이 없어서 올리지 않았어요" : "");
+}
+
+// 푼 문제 번호·날짜만 브라우저에 남겨 삭제 시 마무리 화면에 표시 (코드·저장소 정보는 저장 안 함)
+async function rememberSolved(id, date) {
+  try {
+    const prev = (await chrome.storage.local.get({ solved: null })).solved;
+    const next = KB.recordSolved(prev, id, date);
+    if (!next) return;
+    await chrome.storage.local.set({ solved: next });
+    await syncUninstallUrl(next);
+  } catch {}
 }
 
 // 여러 파일을 커밋 하나로 올리기 (Git Data API). 빈 저장소는 이 API가 안 돼서 파일별로 올림
