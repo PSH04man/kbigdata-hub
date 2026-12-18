@@ -7,7 +7,7 @@ const GUIDE = "https://psh04man.github.io/kbigdata-hub-site/?installed=1";
 const GOODBYE = "https://psh04man.github.io/kbigdata-hub-site/goodbye.html";
 async function syncUninstallUrl(solved) {
   const data = solved !== undefined ? solved : (await chrome.storage.local.get({ solved: null })).solved;
-  chrome.runtime.setUninstallURL(KB.uninstallUrl(GOODBYE, data));
+  chrome.runtime.setUninstallURL(KB.uninstallUrl(GOODBYE, data, chrome.runtime.getManifest().version));
 }
 chrome.runtime.onInstalled.addListener(({ reason }) => {
   syncUninstallUrl(); // 업데이트 때 기존 푼 기록 해시가 지워지지 않게 저장된 값으로 설정

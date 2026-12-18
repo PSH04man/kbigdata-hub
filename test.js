@@ -122,6 +122,12 @@ assert.strictEqual(rawBytes.length, 57);
 const decoded = [];
 for (let i = 0; i < 450; i++) if (rawBytes[i >> 3] & (1 << (i & 7))) decoded.push(i);
 assert.deepStrictEqual(decoded, [0, 192, 200]);
+// 설문 답에 버전이 함께 오게: 푼 기록이 없어도 버전은 붙고, 이상한 버전 글자는 버림, 450문제를 다 풀어도 크롬 한도(255자) 안
+assert.strictEqual(KB.uninstallUrl("https://ex.test/goodbye.html", null, "1.8.6"), "https://ex.test/goodbye.html#ver=1.8.6");
+assert.strictEqual(KB.uninstallUrl("https://ex.test/goodbye.html", null, "1.8.6&x=<b>"), "https://ex.test/goodbye.html");
+assert.strictEqual(new URLSearchParams(KB.uninstallUrl("https://ex.test/goodbye.html", sv, "1.8.6").split("#")[1]).get("ver"), "1.8.6");
+const fullUrl = KB.uninstallUrl("https://psh04man.github.io/kbigdata-hub-site/goodbye.html", { bits: [...Array(450).keys()], firstDate: "2026-03-02", lastDate: "2026-12-18", firstBit: 449 }, "10.10.10.10");
+assert.ok(fullUrl.length < 255, fullUrl.length);
 // 아이콘에 마우스를 올리면 뜨는 글의 버전은 manifest 버전과 같아야 함
 const manifest = require("./manifest.json");
 assert.ok(manifest.action.default_title.endsWith("v" + manifest.version));

@@ -161,9 +161,10 @@ const KB = {
     return { bits: [...set].sort((a, b) => a - b), firstDate, lastDate, firstBit };
   },
   // 삭제 설문 주소 만들기: 푼 문제 450비트(76자) + 첫/마지막 날짜만 '#' 뒤(서버로 안 가는 자리)에 붙임
-  uninstallUrl(baseUrl, solved) {
+  uninstallUrl(baseUrl, solved, version) {
+    const ver = /^\d+(\.\d+){1,3}$/.test(version || "") ? version : ""; // 설문 답이 어느 버전에서 왔는지 (개인정보 아님)
     const bits = Array.isArray(solved?.bits) ? solved.bits.filter(b => Number.isInteger(b) && b >= 0 && b < 450) : [];
-    if (!bits.length) return baseUrl;
+    if (!bits.length) return ver ? `${baseUrl}#ver=${ver}` : baseUrl;
     const bytes = new Uint8Array(57);
     for (const b of bits) bytes[b >> 3] |= 1 << (b & 7);
     let bin = "";
@@ -174,6 +175,7 @@ const KB = {
     if (/^\d{8}$/.test(compact(solved.firstDate))) p.set("f", compact(solved.firstDate));
     if (/^\d{8}$/.test(compact(solved.lastDate))) p.set("l", compact(solved.lastDate));
     if (Number.isInteger(solved.firstBit) && solved.firstBit >= 0 && solved.firstBit < 450) p.set("a", String(solved.firstBit));
+    if (ver) p.set("ver", ver);
     return `${baseUrl}#${p.toString()}`;
   },
 };
