@@ -1,0 +1,120 @@
+// 화면 시험: 확장을 실제 크로미움에 올리고, 가짜 포털 페이지·가짜 GitHub 로 흐름 전체를 확인한다.
+// 학교 포털·GitHub 에 실제로 접속하거나 올리지 않는다 (둘 다 가짜 응답).
+//
+// 준비(한 번): npm install && npx playwright install chromium
+// 실행: npm run test:screen        (다른 크로미움: node tests/screen.mjs --chrome=<chrome.exe 경로>, 창 보기: --show)
+// 구글 크롬(정식판)은 --load-extension 을 막으므로 크로미움을 쓴다.
+import { chromium } from "playwright";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import assert from "node:assert/strict";
+import "../portal.js";
+
+const { PORTAL } = globalThis;
+const EXT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const opt = name => process.argv.find(a => a.startsWith(`--${name}=`))?.slice(name.length + 3);
+const PORTAL_URL = "https://portal.k-bigdata.kr/coding.html";
+
+// 가짜 포털: portal.js 의 약속대로 요소를 만든 최소 페이지 (포털이 바뀌면 portal.js 만 고치면 시험도 따라감)
+function fakePortal(id, title, lang) {
+  const el = (sel, tag = "div", text = "") => `<${tag} id="${sel.slice(1)}">${text}</${tag}>`;
+  const { ID } = PORTAL;
+  return `<!doctype html><meta charset="utf-8"><body>
+    ${el(ID.id, "span", id)} ${el(ID.title, "h1", title)} ${el(ID.statement, "p", "두 정수를 더하시오.")}
+    ${el(ID.level, "span", "입문")} ${el(ID.topic, "span", "입출력")}
+    ${el(ID.inputLabel, "span", "입력 예제")} ${el(ID.input, "pre", "1 2")} ${el(ID.outputLabel, "span", "출력 예제")} ${el(ID.output, "pre", "3")}
+    <div id="${ID.extra.slice(1)}" hidden></div>
+    <textarea id="${ID.editor.slice(1)}"></textarea>
+    <button id="${ID.answer.slice(1)}">정답 보기</button>
+    ${lang ? `<button id="${lang}-run" style="position:fixed;left:10px;top:10px;width:120px;height:40px">실행</button><div id="${lang}-status"></div>`
+      : `<section class="${PORTAL.REVIEW.slice(1)}"><button data-grade="correct" aria-pressed="false" style="position:fixed;left:10px;top:10px;width:120px;height:40px">${PORTAL.CORRECT_TEXT}</button></section>`}
+  </body>`;
+}
+
+// 가짜 GitHub: 서비스 워커의 fetch 를 바꿔 끼움. 폴더 없음(404) · 빈 저장소(409) · 파일 올리기(201)
+async function fakeGitHub(sw) {
+  await sw.evaluate(() => {
+    globalThis.__calls = [];
+    globalThis.fetch = async (url, init = {}) => {
+      const method = init.method || "GET", u = String(url);
+      __calls.push({ method, url: decodeURIComponent(u), body: init.body ? JSON.parse(init.body) : null });
+      const res = (status, body = {}) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+      if (method === "PUT") return res(201, { content: {} });
+      if (u.includes("/commits/")) return res(409);
+      return res(404);
+    };
+  });
+}
+
+const cardText = page => page.evaluate(() => document.querySelector("kb-hub-card")?.shadowRoot?.textContent.replace(/\s+/g, " ") || "");
+const cardHas = (page, text) => page.waitForFunction(t => document.querySelector("kb-hub-card")?.shadowRoot?.textContent.includes(t), text, { timeout: 5000 }).then(() => true, () => false);
+
+const profile = mkdtempSync(join(tmpdir(), "kbh-screen-"));
+const ctx = await chromium.launchPersistentContext(profile, {
+  channel: opt("chrome") ? undefined : "chromium", executablePath: opt("chrome"), headless: !process.argv.includes("--show"),
+  args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`],
+});
+const errors = [];
+const results = [];
+async function check(name, fn) {
+  try { await fn(); results.push(`ok  ${name}`); } catch (e) { results.push(`FAIL ${name}: ${e.message.split("\n")[0]}`); }
+}
+try {
+  const sw = ctx.serviceWorkers()[0] || await ctx.waitForEvent("serviceworker", { timeout: 15000 });
+  sw.on("console", m => m.type() === "error" && errors.push("background: " + m.text()));
+  let fixture = fakePortal("JAVA-001", "두 정수의 합", "java");
+  await ctx.route(`${PORTAL_URL}*`, r => r.fulfill({ contentType: "text/html", body: fixture }));
+  const page = await ctx.newPage();
+  page.on("pageerror", e => errors.push("page: " + e.message));
+  const open = async () => { await page.goto(`${PORTAL_URL}?id=JAVA-001`); await page.waitForTimeout(500); };
+  const grade = async (lang, result) => {
+    await page.fill(PORTAL.ID.editor, "public class Main { public static void main(String[] a) {} }");
+    await page.mouse.click(60, 30); // 사람 클릭 (확장은 isTrusted 클릭만 봄)
+    await page.evaluate(([lang, result]) => { document.getElementById(`${lang}-status`).dataset.result = result; }, [lang, result]);
+  };
+
+  await check("포털이 모르는 채점 값을 주면 '멈췄을 수 있어요' 알림", async () => {
+    await open(); await grade("java", "pass");
+    assert.ok(await cardHas(page, "자동 올리기가 멈췄을 수 있어요"), await cardText(page));
+  });
+  await check("설정이 없으면 '설정이 필요해요'", async () => {
+    await open(); await grade("java", "correct");
+    assert.ok(await cardHas(page, "설정이 필요해요"), await cardText(page));
+  });
+  await sw.evaluate(() => chrome.storage.local.set({ token: "test_token", repo: "someone/repo", branch: "main" }));
+  await fakeGitHub(sw);
+  await check("정답이면 '올릴까요?' 창과 기본 이름 Main001", async () => {
+    await open(); await grade("java", "correct");
+    assert.ok(await cardHas(page, "GitHub에 올릴까요?"), await cardText(page));
+    const name = await page.evaluate(() => document.querySelector("kb-hub-card").shadowRoot.querySelector(".name").value);
+    assert.equal(name, "Main001");
+  });
+  await check("'올리기'를 누르면 풀이·README 를 문제 폴더에 올림", async () => {
+    await page.evaluate(() => document.querySelector("kb-hub-card").shadowRoot.querySelector(".yes").click());
+    assert.ok(await cardHas(page, "GitHub에 올렸어요"), await cardText(page));
+    const puts = (await sw.evaluate(() => __calls)).filter(c => c.method === "PUT");
+    const paths = puts.map(c => c.url.split("/contents/")[1].split("?")[0]);
+    assert.ok(paths.some(p => p.endsWith("JAVA-001. 두 정수의 합/Main001.java")), paths.join(", "));
+    assert.ok(paths.some(p => p.endsWith("JAVA-001. 두 정수의 합/README.md")), paths.join(", "));
+    const java = puts.find(c => c.url.includes("Main001.java")).body.content;
+    assert.match(Buffer.from(java, "base64").toString(), /class Main001/); // 파일 이름에 맞춰 클래스 이름도 바꿈
+  });
+  await check("Ubuntu: '맞혔어요'를 누르면 '올릴까요?' 창 (확장자 sh)", async () => {
+    fixture = fakePortal("LINUX-001", "현재 위치 확인", null);
+    await page.goto(`${PORTAL_URL}?id=LINUX-001`); await page.waitForTimeout(500);
+    await page.fill(PORTAL.ID.editor, "pwd");
+    await page.mouse.click(60, 30);
+    assert.ok(await cardHas(page, "GitHub에 올릴까요?"), await cardText(page));
+    assert.ok((await cardText(page)).includes(".sh"), await cardText(page));
+  });
+} finally {
+  await ctx.close();
+  rmSync(profile, { recursive: true, force: true });
+}
+console.log(results.join("\n"));
+if (errors.length) console.log("오류:\n" + errors.join("\n"));
+const failed = results.some(r => r.startsWith("FAIL")) || errors.length > 0;
+console.log(failed ? "screen FAIL" : "screen ok");
+process.exitCode = failed ? 1 : 0;

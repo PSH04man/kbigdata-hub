@@ -1,0 +1,14 @@
+{
+  "name": "kbigdata-hub",
+  "private": true,
+  "description": "K-BigData Hub 크롬 확장 — 개발용 시험 도구만 (확장 자체는 의존 패키지 없음)",
+  "scripts": {
+    "test": "node test.js",
+    "test:screen": "node tests/screen.mjs",
+    "watch:portal": "node watch/portal-check.mjs",
+    "build": "py -I build.py"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}

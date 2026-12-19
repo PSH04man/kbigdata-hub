@@ -102,17 +102,25 @@ k-bigdataPortal/
 
 ## 개발
 
-빌드 과정과 외부 라이브러리가 없습니다.
+확장 자체에는 외부 라이브러리가 없습니다. (화면 시험만 Playwright를 씁니다.)
 
 | 파일 | 역할 |
 |---|---|
-| `content.js` | 포털의 정답 판정(자동 채점·"맞혔어요")을 감지하고 확인 창·알림을 띄움 |
+| `portal.js` | 확장이 기대는 포털의 요소 이름·글자 (포털이 바뀌면 여기만 고침) |
+| `content.js` | 포털의 정답 판정(자동 채점·"맞혔어요")을 감지하고 코드를 읽어 올리기 흐름을 시작 |
+| `card.js` | 포털 화면 위의 알림 카드와 확인 창 |
 | `background.js` | GitHub API로 커밋 |
 | `lib.js` | 파일 이름·폴더·README 규칙 |
 | `options.html`, `options.js` | 설정 창 |
+| `watch/portal-check.mjs` | 매일 포털이 바뀌었는지 검사 (GitHub Actions `포털 감시`, 바뀌면 이슈) |
+| `tests/screen.mjs` | 확장을 크로미움에 올려 가짜 포털·가짜 GitHub로 흐름 전체를 시험 |
+| `build.py` | 스토어용 zip 만들기 (manifest가 가리키는 파일만) |
 
 ```bash
-node test.js
+node test.js                 # 규칙 시험
+npm install && npx playwright install chromium
+npm run test:screen          # 화면 시험
+py -I build.py               # dist/kbigdata-hub-<버전>.zip
 ```
 
 글꼴은 [Pretendard](fonts/LICENSE.txt)(SIL Open Font License)를, 색은 [IBM Carbon Design System](https://github.com/carbon-design-system/carbon)(Apache-2.0)의 값을 씁니다.
