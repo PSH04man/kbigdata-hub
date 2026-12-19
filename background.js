@@ -19,7 +19,9 @@ chrome.contextMenus.onClicked.addListener(({ menuItemId }) => {
   if (menuItemId === "feedback") chrome.tabs.create({ url: KB.feedbackUrl(chrome.runtime.getManifest().version, navigator.userAgent) });
 });
 
-chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
+chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+  // 이 확장의 포털 탭(content.js)에서 온 것만 받음. 다른 곳이면 토큰을 쓰는 일은 하지 않음
+  if (sender.id !== chrome.runtime.id || sender.origin !== "https://portal.k-bigdata.kr") return;
   if (msg.type === "existingNames") { // 다른 PC에서 올린 것까지, 이 문제의 풀이 파일 이름. same: 지금 코드와 똑같은 파일
     existing(msg).then(reply, err => reply({ names: [], setup: err.setup && err.message }));
     return true;

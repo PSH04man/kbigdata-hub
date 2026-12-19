@@ -132,3 +132,13 @@ assert.ok(fullUrl.length < 255, fullUrl.length);
 const manifest = require("./manifest.json");
 assert.ok(manifest.action.default_title.endsWith("v" + manifest.version));
 KB.blobSha("hello\n").then(sha => { assert.strictEqual(sha, "ce013625030ba8dba906f756967f9e9ca394464a"); console.log("ok"); });
+
+// 포털 약속(portal.js)과 푼 문제 비트 범위(lib.js)가 서로 맞는지: 언어별 마지막 번호는 범위 안, 그다음 번호는 밖
+require("./portal.js");
+const { PORTAL } = globalThis;
+for (const [prefix, n] of Object.entries(PORTAL.COUNTS)) {
+  assert.ok(KB.problemBit(`${prefix}-${String(n).padStart(3, "0")}`) >= 0, prefix + " 마지막 문제");
+  assert.strictEqual(KB.problemBit(`${prefix}-${String(n + 1).padStart(3, "0")}`), -1, prefix + " 범위 밖");
+}
+assert.strictEqual(Object.values(PORTAL.COUNTS).reduce((a, b) => a + b), 450);
+console.log("portal ok");

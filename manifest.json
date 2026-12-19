@@ -10,7 +10,7 @@
   ],
   "background": { "service_worker": "background.js" },
   "content_scripts": [
-    { "matches": ["https://portal.k-bigdata.kr/coding.html*"], "js": ["lib.js", "content.js"] }
+    { "matches": ["https://portal.k-bigdata.kr/coding.html*"], "js": ["lib.js", "portal.js", "content.js"] }
   ],
   "web_accessible_resources": [
     { "resources": ["fonts/PretendardVariable.woff2"], "matches": ["https://portal.k-bigdata.kr/*"] }

@@ -17,13 +17,14 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      # 바깥 액션은 태그가 아니라 커밋 sha 로 고정 (태그를 누가 옮겨도 다른 코드가 안 돎). 노드는 러너에 깔린 것(20+) 사용
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 20
+          persist-credentials: false
       - id: watch
         run: |
           set +e
+          node --version
           node watch/portal-check.mjs --report=portal-report.md > out.txt 2>&1
           code=$?
           cat out.txt

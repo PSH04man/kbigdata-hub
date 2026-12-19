@@ -5,34 +5,35 @@
 //       --report=<파일>  결과 파일 위치 / --page=<주소>  시험용 포털 사본
 // 읽기만 한다(파일 내려받기만). 로그인하지 않고, 코드를 실행·제출하지 않는다. 의존 패키지 없음(Node 20+).
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import "../portal.js"; // 확장과 같은 약속 원본 (globalThis.PORTAL)
+const { PORTAL } = globalThis;
 
 const opt = name => process.argv.find(a => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 const PAGE = opt("page") || "https://portal.k-bigdata.kr/coding.html"; // --page= 는 시험용 사본 주소
 const BASE_FILE = new URL("./baseline.json", import.meta.url);
 const UPDATE = process.argv.includes("--update");
 
-// ── 확장이 기대는 것 (content.js·lib.js 를 고치면 여기도 같이) ──
+// ── 확장이 기대는 것: 이름·글자 원본은 portal.js(PORTAL), 여기는 포털 코드 모양 검사만 덧붙임 ──
 // 요소 id: 포털 HTML 에 id="…" 로 있거나 포털 JS 가 "#…" 로 찾으면 있는 것으로 봄
-const IDS = ["coding-id", "coding-title", "coding-editor", "coding-statement", "coding-input", "coding-output",
-  "coding-input-label", "coding-output-label", "coding-level", "coding-topic", "coding-extra-examples", "coding-answer-button",
-  "java-run", "java-status", "c-run", "c-status", "python-run", "python-status", "sql-run", "sql-status"];
+const IDS = [...Object.values(PORTAL.ID).map(sel => sel.slice(1)), ...PORTAL.LANGS.flatMap(l => [`${l}-run`, `${l}-status`])];
+const esc = t => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // 약속(글자): 압축·줄바꿈이 달라져도 잡히게 빈칸·따옴표 종류는 가리지 않는 정규식으로
 const Q = "[\"'`]";
 const STRINGS = [
-  [/kbigdata:coding:draft:v1:/, "임시 답안 저장 이름 (content.js readCoding)"],
-  [/다시 풀기/, "'다시 풀기' 버튼 글자 (content.js portalRetry)"],
-  [new RegExp(`correct${Q}?\\s*:\\s*${Q}맞혔어요${Q}`), "Ubuntu 채점 버튼: data-grade=correct 와 글자 '맞혔어요' (content.js codingAnswer·syncUploadButton)"],
+  [new RegExp(esc(PORTAL.DRAFT_KEY)), "임시 답안 저장 이름 (content.js readCoding)"],
+  [new RegExp(esc(PORTAL.RETRY_TEXT)), "'다시 풀기' 버튼 글자 (content.js portalRetry)"],
+  [new RegExp(`correct${Q}?\\s*:\\s*${Q}${esc(PORTAL.CORRECT_TEXT)}${Q}`), "Ubuntu 채점 버튼: data-grade=correct 와 글자 '맞혔어요' (content.js codingAnswer·syncUploadButton)"],
   [new RegExp(`correct${Q}?\\s*:\\s*${Q}정답${Q}`), "자동 채점 '정답' 값이 correct (content.js judged·KNOWN)", /dataset\.result\s*=/], // 셋째: 이 글자가 있는 같은 파일 안에서만 찾기
   [/\[data-grade\]/, "채점 버튼 data-grade (content.js)"],
   [/aria-pressed/, "채점한 버튼 표시 aria-pressed (content.js syncUploadButton)"],
-  [new RegExp(`class=${Q}study-review${Q}`), "'내 풀이 결과' 상자 .study-review (content.js syncUploadButton)"],
+  [new RegExp(`class=${Q}${esc(PORTAL.REVIEW.slice(1))}${Q}`), "'내 풀이 결과' 상자 .study-review (content.js syncUploadButton)"],
   [/dataset\.result\s*=/, "자동 채점 결과 data-result (content.js judged)"],
   [new RegExp(`${Q}-${Q}\\s*\\+\\s*id\\b|-\\$\\{id\\}`), "실행 버튼·결과 id 가 '언어-run'·'언어-status' 꼴 (content.js)"],
   [/dataset\.questionId/, "정답 칸 다시 그리기 dataset.questionId (content.js againButton)"],
   [new RegExp(`\\.get\\(\\s*${Q}id${Q}\\s*\\)`), "주소의 ?id= 로 문제 열기 (content.js readCoding 예비 단서)"],
-  [/coding-extra-example\b/, "추가 예제 상자 .coding-extra-example (content.js readProblem)"],
+  [new RegExp(esc(PORTAL.EXTRA_BOX.slice(1)) + "\\b"), "추가 예제 상자 .coding-extra-example (content.js readProblem)"],
 ];
-const COUNTS = { JAVA: 100, C: 100, PY: 100, SQL: 100, LINUX: 50 }; // lib.js problemBit 범위와 같아야 함
+const COUNTS = PORTAL.COUNTS;
 
 const broken = [];
 const fail = (where, why) => broken.push(`**${where}** — ${why}`);
@@ -55,8 +56,9 @@ async function get(url, tries = 3) {
 async function crawl(url) {
   const u = new URL(url);
   if (u.origin !== new URL(PAGE).origin || files.has(u.pathname)) return;
+  if (files.size >= 400) return fail("포털 파일", "파일이 400개를 넘어 더 읽지 않았어요");
   files.set(u.pathname, { v: u.searchParams.get("v") || "", text: "" });
-  const text = await get(u.href).catch(e => (fail("포털 파일", `못 읽었어요: ${e.message}`), ""));
+  const text = await get(u.href).catch(e => (fail("포털 파일", `못 읽었어요: ${safe(e.message)}`), ""));
   files.get(u.pathname).text = text;
   if (!/\.m?js$/.test(u.pathname)) return;
   const refs = [...text.matchAll(/(?:from\s*|import\s*\(\s*)["'](\.{1,2}\/[^"']+)["']/g)].map(m => new URL(m[1], u).href);
@@ -73,7 +75,7 @@ try {
 }
 
 const js = [...files.values()].map(f => f.text).join("\n");
-if (moved) fail("주소", `coding.html 이 ${moved} 로 넘어가요 — manifest 의 content_scripts matches 를 고쳐야 해요`);
+if (moved) fail("주소", `coding.html 이 ${safe(moved)} 로 넘어가요 — manifest 의 content_scripts matches 를 고쳐야 해요`);
 if (html) {
   for (const id of IDS) if (!html.includes(`id="${id}"`) && !js.includes(`#${id}"`) && !js.includes(`#${id}'`)) fail("요소", `#${id} 가 포털에서 사라졌어요`);
   const texts = [html, ...[...files.values()].map(f => f.text)];
@@ -94,12 +96,14 @@ if (UPDATE && !broken.length) {
 }
 const base = existsSync(BASE_FILE) ? JSON.parse(readFileSync(BASE_FILE, "utf8")).files : {};
 const changed = [];
-for (const [p, v] of Object.entries(now)) if (!(p in base)) changed.push(`새 파일 \`${p}\``); else if (base[p] !== v) changed.push(`\`${p}\` ${base[p] || "(없음)"} → ${v || "(없음)"}`);
-for (const p of Object.keys(base)) if (!(p in now)) changed.push(`없어진 파일 \`${p}\``);
+for (const [p, v] of Object.entries(now)) if (!(p in base)) changed.push(`새 파일 \`${safe(p)}\``); else if (base[p] !== v) changed.push(`\`${safe(p)}\` ${safe(base[p]) || "(없음)"} → ${safe(v) || "(없음)"}`);
+for (const p of Object.keys(base)) if (!(p in now)) changed.push(`없어진 파일 \`${safe(p)}\``);
 
+// 포털에서 온 글자(경로·버전·주소)는 이슈 본문에 그대로 넣지 않음: 영문·숫자·몇 기호만 남김
+const safe = t => String(t ?? "").replace(/[^\w.\-/:?=&%#~+ ]/g, "_").slice(0, 200);
 const status = down ? "error" : broken.length ? "broken" : changed.length ? "changed" : "same";
 const report = [
-  status === "error" ? `## 감시기가 포털을 못 열었어요\n\n${down}\n\n포털이 잠깐 내려갔거나 해외(GitHub) 접속을 막은 것일 수 있어요. 다음 검사에서 열리면 이 이슈는 저절로 닫혀요.` :
+  status === "error" ? `## 감시기가 포털을 못 열었어요\n\n${safe(down)}\n\n포털이 잠깐 내려갔거나 해외(GitHub) 접속을 막은 것일 수 있어요. 다음 검사에서 열리면 이 이슈는 저절로 닫혀요.` :
   status === "broken" ? "## 확장이 기대는 곳이 바뀌었어요" : status === "changed" ? "## 포털이 업데이트됐어요 (확장이 기대는 이름은 그대로)" : "## 바뀐 것 없음",
   broken.length ? "### 깨진 것\n" + broken.map(b => `- ${b}`).join("\n") : "",
   changed.length ? "### 바뀐 포털 파일\n" + changed.map(c => `- ${c}`).join("\n") : "",
