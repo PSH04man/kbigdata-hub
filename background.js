@@ -13,6 +13,7 @@ chrome.runtime.onInstalled.addListener(({ reason }) => {
   syncUninstallUrl(); // 업데이트 때 기존 푼 기록 해시가 지워지지 않게 저장된 값으로 설정
   if (reason === "install") chrome.tabs.create({ url: GUIDE });
   chrome.contextMenus.create({ id: "feedback", title: "개발자에게 의견 보내기", contexts: ["action"] }); // 아이콘 우클릭 메뉴 (크롬이 기억해서 설치·업데이트 때만 만듦)
+  chrome.contextMenus.create({ id: "version", title: "버전 " + chrome.runtime.getManifest().version, contexts: ["action"], enabled: false }); // 누를 수 없는 회색 줄: 지금 깔린 버전
 });
 chrome.contextMenus.onClicked.addListener(({ menuItemId }) => {
   if (menuItemId === "feedback") chrome.tabs.create({ url: KB.feedbackUrl(chrome.runtime.getManifest().version, navigator.userAgent) });
