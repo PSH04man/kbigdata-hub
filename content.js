@@ -8,10 +8,22 @@ document.addEventListener("click", e => {
   if (!e.isTrusted) return;
   const run = e.target.closest?.("#java-run, #c-run, #python-run, #sql-run");
   // 채점 결과는 나중에 나오므로, 실행을 누른 순간의 코드를 잡아 둠
-  if (run) ran = { lang: run.id.replace("-run", ""), found: readCoding(), url: location.href };
-  else handle(codingAnswer(e));
+  if (run) {
+    const lang = run.id.replace("-run", "");
+    ran = { lang, found: readCoding(), url: location.href };
+    if (!document.getElementById(lang + "-status")) changedOnce(); // 결과 칸이 없으면 정답을 알 수 없음
+  } else handle(codingAnswer(e));
 }, true);
 let ran = null;
+// 포털 자동 채점 결과 값 (포털 python-judge-ui 의 labels). 모르는 값이 오면 포털이 바뀐 것
+const KNOWN = new Set(["correct", "incorrect", "syntax", "runtime", "condition", "timeout", "output_limit", "engine_error", "empty", "too_long"]);
+let warned = false;
+// 포털이 바뀌어 자동 올리기가 멈췄을 수 있을 때, 말없이 멈추지 않고 한 번 알림 (탭마다 한 번)
+function changedOnce() {
+  if (warned || stale()) return;
+  warned = true;
+  card.show({ head: "자동 올리기가 멈췄을 수 있어요", text: CHANGED, tone: "err" });
+}
 
 // 채점 결과(data-result)가 바뀌는 순간만 봄. 다시 실행·문제 이동으로 지워지면 올리기 버튼도 지움
 function judged({ attributeName, target }) {
@@ -19,6 +31,7 @@ function judged({ attributeName, target }) {
   target.parentElement.querySelector(":scope > .kb-hub-row")?.remove();
   const { result } = target.dataset;
   if (!result || target.id !== ran?.lang + "-status") return;
+  if (!KNOWN.has(result)) return changedOnce(); // 정답 표시 방식이 바뀜 → 말없이 넘어가지 않음
   const { found, url } = ran;
   ran = null;
   if (result !== "correct") return;
@@ -50,8 +63,9 @@ function codingAnswer(e) {
 function readCoding() {
   const text = s => document.querySelector(s)?.textContent.trim();
   // 주소는 누구나 만들 수 있으니 포털의 문제 번호 모양일 때만 씀 (GitHub 경로에 들어감)
-  const fromUrl = new URL(location.href).searchParams.get("id");
-  const id = text("#coding-id") || (/^[A-Za-z0-9_-]{1,90}$/.test(fromUrl) ? fromUrl : null);
+  // 화면의 번호도 같은 모양만 씀 (포털이 바뀌어 '/'·빈칸이 섞이면 엉뚱한 폴더에 올라감)
+  const valid = s => (/^[A-Za-z0-9_-]{1,90}$/.test(s || "") ? s : null);
+  const id = valid(text("#coding-id")) || valid(new URL(location.href).searchParams.get("id"));
   const shown = document.querySelector("#coding-editor")?.value;
   const code = shown ?? (id && localStorage.getItem("kbigdata:coding:draft:v1:" + id));
   if (!id || (shown === undefined && !code)) return { broken: true };

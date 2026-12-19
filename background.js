@@ -48,7 +48,13 @@ async function config() {
   if (!KB.isKey(cfg.token)) throw need("토큰에 한글이나 빈칸이 섞였어요. 설정에서 토큰만 다시 붙여 넣어 주세요.");
   cfg.repo = KB.normRepo(cfg.repo); // 예전에 주소째 저장한 값도 받아 줌
   if (!cfg.repo) throw need("설정에서 저장소를 hong/codingTest처럼 적어 주세요.");
-  cfg.branch ||= branches[cfg.repo] ||= (await ok(await api(cfg, ""))).default_branch;
+  if (!cfg.branch && !branches[cfg.repo]) {
+    const res = await api(cfg, "");
+    // 토큰이 틀렸거나 저장소를 못 찾으면 이름을 적기 전에 '설정이 필요해요'로 알림
+    if ([401, 403, 404].includes(res.status)) throw need(KB.explain("GitHub", res.status));
+    branches[cfg.repo] = (await ok(res)).default_branch;
+  }
+  cfg.branch ||= branches[cfg.repo];
   return cfg;
 }
 
