@@ -1,0 +1,66 @@
+# 학교 포털 감시: 매일 확장이 기대는 포털 요소 이름·글자를 대조하고, 바뀌면 이슈를 열어 알림(메일)을 보낸다.
+# 다시 정상이 되면 이슈를 저절로 닫는다.
+name: 포털 감시
+on:
+  schedule:
+    - cron: "17 0 * * *" # 매일 09:17 (한국 시간)
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+  actions: write # 아래 '예약 유지'용
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - id: watch
+        run: |
+          set +e
+          node watch/portal-check.mjs --report=portal-report.md > out.txt 2>&1
+          code=$?
+          cat out.txt
+          status=$(grep -o '^status=[a-z]*' out.txt | tail -n 1 | cut -d= -f2)
+          if [ "$code" != 0 ] || [ -z "$status" ]; then
+            status=crash
+            { echo "## 감시기 스크립트가 멈췄어요"; echo; echo '```'; tail -n 30 out.txt; echo '```'; } > portal-report.md
+          fi
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+      - name: 이슈 열기·고치기·닫기
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STATUS: ${{ steps.watch.outputs.status }}
+        run: |
+          num=$(gh issue list --label portal-watch --state open --json number -q '.[0].number')
+          if [ "$STATUS" = same ]; then
+            if [ -n "$num" ]; then gh issue close "$num" --comment "오늘 검사에서는 바뀐 것이 없어요. 저절로 닫아요."; fi
+            exit 0
+          fi
+          gh label create portal-watch --color B60205 --description "포털 감시가 연 이슈" 2>/dev/null || true
+          case "$STATUS" in
+            broken) title="포털이 바뀌어 확장이 깨질 수 있어요" ;;
+            changed) title="포털이 업데이트됐어요 (확인 필요)" ;;
+            error) title="감시기가 포털을 못 열었어요" ;;
+            *) title="포털 감시기가 멈췄어요" ;;
+          esac
+          if [ -z "$num" ]; then
+            gh issue create --title "$title" --label portal-watch --body-file portal-report.md
+          else
+            was_broken=$(gh issue view "$num" --json title -q .title | grep -c "깨질 수" || true)
+            gh issue edit "$num" --title "$title" --body-file portal-report.md
+            # 다른 상태로 열려 있던 이슈가 '깨짐'으로 바뀐 때만 댓글(=메일) 한 번
+            if [ "$STATUS" = broken ] && [ "$was_broken" = 0 ]; then gh issue comment "$num" --body "확장이 기대는 곳이 깨졌어요. 본문을 확인해 주세요."; fi
+          fi
+      - name: 예약 유지
+        # 공개 저장소는 60일 동안 커밋이 없으면 예약 실행이 꺼짐 → 매번 다시 켜 둠
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow enable portal-watch.yml || true
