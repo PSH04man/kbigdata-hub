@@ -78,7 +78,7 @@ k-bigdataPortal/
 ## 처음 설정
 
 1. 풀이를 올릴 저장소를 만듭니다. (이미 있으면 그대로)
-2. 툴바의 K-BigData Hub 아이콘 → **GitHub로 로그인**을 누릅니다. (1.8.7부터)
+2. 툴바의 K-BigData Hub 아이콘 → **GitHub로 로그인**을 누릅니다. (1.9.0부터)
    - 처음 한 번 크롬이 github.com 접속을 허락할지 묻습니다 → **허용**
    - 나온 코드를 **코드 복사하고 GitHub 열기**로 GitHub에 붙여 넣고 **Authorize**를 누릅니다.
    - 풀이를 올릴 저장소를 **Only select repositories**로 하나 골라 **Install**을 누릅니다.
