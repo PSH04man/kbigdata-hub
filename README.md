@@ -77,12 +77,21 @@ k-bigdataPortal/
 
 ## 처음 설정
 
-1. 풀이를 올릴 저장소를 만듭니다.
-2. [Fine-grained 토큰](https://github.com/settings/personal-access-tokens/new?name=K-BigData+Hub&contents=write)을 만듭니다.
-   - **Repository access:** Only select repositories → 위 저장소 하나
+1. 풀이를 올릴 저장소를 만듭니다. (이미 있으면 그대로)
+2. 툴바의 K-BigData Hub 아이콘 → **GitHub로 로그인**을 누릅니다. (1.8.7부터)
+   - 처음 한 번 크롬이 github.com 접속을 허락할지 묻습니다 → **허용**
+   - 나온 코드를 **코드 복사하고 GitHub 열기**로 GitHub에 붙여 넣고 **Authorize**를 누릅니다.
+   - 풀이를 올릴 저장소를 **Only select repositories**로 하나 골라 **Install**을 누릅니다.
+3. 열려 있던 포털 탭을 새로고침합니다.
+
+로그인하면 토큰은 8시간마다 저절로 새로 받아서, 6개월 동안 다시 로그인할 필요가 없습니다. 올릴 저장소를 바꾸려면 설정의 **저장소 바꾸기**에서 고릅니다.
+
+<details><summary>토큰을 직접 넣고 싶다면</summary>
+
+1. [Fine-grained 토큰](https://github.com/settings/personal-access-tokens/new?name=K-BigData+Hub&contents=write)을 만듭니다.
+   - **Repository access:** Only select repositories → 올릴 저장소 하나
    - **Permissions:** Contents → **Read and write**
-3. 툴바의 K-BigData Hub 아이콘을 눌러 토큰과 `아이디/저장소`를 넣고 **저장하기**를 누릅니다.
-4. 열려 있던 포털 탭을 새로고침합니다.
+2. 설정 창의 **또는 GitHub 토큰 직접 넣기** 칸에 토큰을, 저장소 칸에 `아이디/저장소`를 넣고 **저장하기**를 누릅니다. 연결이 되는지, 토큰이 며칠 남았는지 바로 아래에 나옵니다.
 
 | 알림에 보이는 번호 | 확인할 것 |
 |---|---|
@@ -90,13 +99,15 @@ k-bigdataPortal/
 | 403 | 토큰의 Contents 권한이 Read and write인지 |
 | 404 | 저장소 이름, 토큰에서 고른 저장소 |
 
+</details>
+
 ## 개인정보와 권한
 
 - 토큰과 설정은 **내 브라우저에만** 저장하고, GitHub 말고는 어디에도 보내지 않습니다.
-- 권한은 `storage`와 `api.github.com` 접속뿐입니다.
+- 권한은 `storage`·`contextMenus`와 `api.github.com` 접속입니다. `github.com` 접속은 **GitHub로 로그인**을 쓸 때만 따로 묻습니다(로그인 코드·토큰 받기).
 - 자세한 내용: [개인정보처리방침](store/PRIVACY.md)
 
-토큰은 비밀번호와 같습니다. 실습실 같은 공용 PC에서는 다 쓴 뒤 토큰 칸을 지우고 저장해 주세요.
+토큰은 비밀번호와 같습니다. 실습실 같은 공용 PC에서는 다 쓴 뒤 설정에서 **로그아웃**을 누르거나(직접 넣은 토큰이면 칸을 지우고 저장) 확장을 삭제해 주세요.
 
 공개 저장소에 올리면 코드와 문제 문장을 누구나 볼 수 있습니다. 숨기려면 비공개 저장소를 쓰거나 "문제도 함께 올리기"를 끄세요.
 
