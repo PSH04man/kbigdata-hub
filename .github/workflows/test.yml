@@ -1,0 +1,21 @@
+# push·PR 마다 자체 검사와 스토어 zip 만들기를 돌려, 깨진 코드가 스토어로 가기 전에 잡는다.
+# 화면 시험(tests/screen.mjs)은 크로미움을 받아야 해서 여기선 안 돌리고, 제출 전에 내 PC에서 돌린다.
+name: 시험
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # 바깥 액션은 커밋 sha 로 고정 (portal-watch.yml 과 같은 판). 노드·파이썬은 러너에 깔린 것 사용
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: 자체 검사
+        run: node test.js
+      - name: 스토어 zip 만들기 (빠진 파일이 있으면 실패)
+        run: python3 -I build.py "$RUNNER_TEMP"
