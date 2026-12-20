@@ -128,6 +128,23 @@ assert.strictEqual(KB.uninstallUrl("https://ex.test/goodbye.html", null, "1.8.6&
 assert.strictEqual(new URLSearchParams(KB.uninstallUrl("https://ex.test/goodbye.html", sv, "1.8.6").split("#")[1]).get("ver"), "1.8.6");
 const fullUrl = KB.uninstallUrl("https://psh04man.github.io/kbigdata-hub-site/goodbye.html", { bits: [...Array(450).keys()], firstDate: "2026-03-02", lastDate: "2026-12-18", firstBit: 449 }, "10.10.10.10");
 assert.ok(fullUrl.length < 255, fullUrl.length);
+// 토큰 남은 날: 시간대가 붙은 헤더·UTC 헤더 모두, 모르는 모양은 null
+const now = Date.parse("2026-12-20T00:00:00Z");
+assert.strictEqual(KB.tokenDaysLeft("2027-01-19 09:00:00 +0900", now), 30);
+assert.strictEqual(KB.tokenDaysLeft("2026-12-25 00:00:00 UTC", now), 5);
+assert.strictEqual(KB.tokenDaysLeft("2026-12-19 00:00:00 UTC", now), -1);
+for (const bad of [undefined, "", "never", "2027-01-19"]) assert.strictEqual(KB.tokenDaysLeft(bad, now), null);
+// 연결 확인 문장
+assert.deepStrictEqual(KB.connection({ status: 200, push: true, days: 30 }), { ok: true, text: "연결됐어요 · 토큰 30일 남음" });
+assert.deepStrictEqual(KB.connection({ status: 200, push: true, days: null }), { ok: true, text: "연결됐어요" });
+assert.ok(KB.connection({ status: 200, push: true, days: 3 }).warn);
+assert.ok(KB.connection({ status: 200, push: true, days: 0 }).text.includes("오늘"));
+assert.ok(KB.connection({ status: 200, push: false, days: 30 }).text.startsWith("GitHub 403"));
+assert.ok(KB.connection({ status: 404, push: false, days: null }).text.startsWith("GitHub 404"));
+assert.strictEqual(KB.connection({ status: 200, push: true, days: -1 }).ok, false);
+// 진도 한 줄: 푼 언어만, 범위 밖·중복 비트는 무시
+assert.strictEqual(KB.progress(null), "");
+assert.strictEqual(KB.progress({ bits: [0, 1, 99, 100, 449, 450, -1, 1] }), "푼 문제 5/450 · Java 3 · C 1 · Ubuntu 1");
 // 아이콘에 마우스를 올리면 뜨는 글의 버전은 manifest 버전과 같아야 함
 const manifest = require("./manifest.json");
 assert.ok(manifest.action.default_title.endsWith("v" + manifest.version));

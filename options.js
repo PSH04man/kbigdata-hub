@@ -29,13 +29,52 @@ function showRepo(text) {
 chrome.storage.local.get(fields, cfg => {
   showRepo(cfg.repo);
   for (const k in fields) $(k)[typeof fields[k] === "boolean" ? "checked" : "value"] = cfg[k];
+  recheck(); // 창을 열 때마다 토큰이 아직 되는지 (만료 전에 알림)
 });
+
+// 진도 한 줄 (푼 기록은 이 브라우저에만 있음)
+chrome.storage.local.get({ solved: null }, ({ solved }) => { $("progress").textContent = KB.progress(solved); $("progress").hidden = !$("progress").textContent; });
+
+const gh = (token, path) => fetch(`https://api.github.com/${path}`, { cache: "no-store", headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" } });
+let checkNo = 0, reposFor = "", typing;
+// 연결 확인: 저장소를 읽어 쓰기 권한·토큰 만료일을 봄 → 문제를 푼 뒤가 아니라 지금 알려 줌. 늦게 온 옛 결과는 버림
+async function recheck() {
+  const token = read("token"), repo = KB.normRepo(read("repo")), conn = $("conn"), no = ++checkNo;
+  loadRepos(token);
+  conn.hidden = !token || !repo || !KB.isKey(token);
+  if (conn.hidden) return;
+  conn.classList.remove("bad");
+  conn.textContent = "연결 확인 중…";
+  let r;
+  try {
+    const res = await gh(token, `repos/${repo}`);
+    const days = KB.tokenDaysLeft(res.headers.get("github-authentication-token-expiration"));
+    r = KB.connection({ status: res.status, push: res.ok && Boolean((await res.json()).permissions?.push), days });
+  } catch { r = { ok: false, text: "인터넷 연결을 확인해 주세요." }; }
+  if (no !== checkNo) return;
+  conn.textContent = r.text;
+  conn.classList.toggle("bad", !r.ok || Boolean(r.warn));
+}
+// 저장소 칸 목록: 이 토큰으로 쓸 수 있는 저장소 (적지 않고 고르게). 실패하면 그냥 직접 적음
+async function loadRepos(token) {
+  if (!token || !KB.isKey(token) || token === reposFor) return;
+  reposFor = token;
+  try {
+    const res = await gh(token, "user/repos?per_page=100&sort=pushed");
+    const list = res.ok ? await res.json() : [];
+    $("repos").replaceChildren(...list.filter(r => r.permissions?.push).map(r => Object.assign(document.createElement("option"), { value: r.full_name })));
+  } catch { reposFor = ""; }
+}
 const read = k => typeof fields[k] === "boolean" ? $(k).checked : k === "folder" ? $(k).value.trim().replace(/^\/+|\/+$/g, "") : $(k).value.trim();
 // 스위치는 누르는 즉시 저장 ('저장하기'를 안 누르고 창을 닫아도 적용되게)
 // 글자 칸도 적는 즉시 저장: 이 창은 다른 곳을 누르면 닫혀서, 토큰만 넣고 저장소 이름을 보러 가도 남아 있어야 함
 for (const k in fields) {
   if (typeof fields[k] === "boolean") $(k).onchange = () => chrome.storage.local.set({ [k]: read(k) }, () => showStatus("저장했어요"));
-  else $(k).oninput = () => { chrome.storage.local.set({ [k]: read(k) }); if (k === "repo") showRepo(read(k)); };
+  else $(k).oninput = () => {
+    chrome.storage.local.set({ [k]: read(k) });
+    if (k === "repo") showRepo(read(k));
+    if (k === "token" || k === "repo") { clearTimeout(typing); typing = setTimeout(recheck, 600); } // 다 적고 잠깐 멈추면 확인
+  };
 }
 $("save").onclick = () => {
   const cfg = {};
@@ -47,7 +86,7 @@ $("save").onclick = () => {
   if (problem) return showStatus(problem, true);
   if (cfg.repo) $("repo").value = cfg.repo = KB.normRepo(cfg.repo);
   const todo = !cfg.token !== !cfg.repo && (cfg.token ? "저장소" : "GitHub 토큰"); // 하나만 넣어도 저장은 하고, 남은 것을 알려 줌
-  chrome.storage.local.set(cfg, () => { showRepo(cfg.repo); showStatus(todo ? `저장했어요. ${todo}도 넣어야 올릴 수 있어요.` : "저장했어요", false, todo); });
+  chrome.storage.local.set(cfg, () => { showRepo(cfg.repo); showStatus(todo ? `저장했어요. ${todo}도 넣어야 올릴 수 있어요.` : "저장했어요", false, todo); recheck(); });
 };
 function showStatus(text, err, keep) {
   $("status").textContent = text;

@@ -109,6 +109,29 @@ try {
     assert.ok(await cardHas(page, "GitHub에 올릴까요?"), await cardText(page));
     assert.ok((await cardText(page)).includes(".sh"), await cardText(page));
   });
+  // 설정 창: 진도 한 줄, 연결 확인(만료 임박 경고·없는 저장소), 쓸 수 있는 저장소만 목록에
+  await check("설정 창: 진도·연결 확인·저장소 목록", async () => {
+    await sw.evaluate(() => chrome.storage.local.set({ solved: { bits: [0, 1, 100] } }));
+    const soon = new Date(Date.now() + 3.5 * 86400000).toISOString().replace("T", " ").slice(0, 19) + " UTC";
+    await ctx.route("https://api.github.com/**", r => {
+      const u = r.request().url(), json = (status, body) => r.fulfill({ status, contentType: "application/json", headers: { "github-authentication-token-expiration": soon }, body: JSON.stringify(body) });
+      if (u.includes("/user/repos")) return json(200, [{ full_name: "someone/repo", permissions: { push: true } }, { full_name: "other/readonly", permissions: { push: false } }]);
+      if (u.endsWith("/repos/someone/repo")) return json(200, { permissions: { push: true } });
+      return json(404, {});
+    });
+    const opts = await ctx.newPage();
+    opts.on("pageerror", e => errors.push("options: " + e.message));
+    await opts.goto(`chrome-extension://${new URL(sw.url()).host}/options.html`);
+    await opts.waitForFunction(() => document.getElementById("conn").textContent.includes("만료돼요"), null, { timeout: 5000 });
+    assert.equal(await opts.textContent("#progress"), "푼 문제 3/450 · Java 2 · C 1");
+    assert.ok(await opts.evaluate(() => document.getElementById("conn").classList.contains("bad")));
+    await opts.waitForFunction(() => document.querySelectorAll("#repos option").length > 0, null, { timeout: 5000 });
+    assert.deepEqual(await opts.evaluate(() => [...document.querySelectorAll("#repos option")].map(o => o.value)), ["someone/repo"]);
+    await opts.fill("#repo", "someone/missing");
+    await opts.waitForFunction(() => document.getElementById("conn").textContent.startsWith("GitHub 404"), null, { timeout: 5000 });
+    await opts.fill("#repo", "someone/repo"); // 다음 시험을 위해 되돌림
+    await opts.close();
+  });
 } finally {
   await ctx.close();
   rmSync(profile, { recursive: true, force: true });

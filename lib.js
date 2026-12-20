@@ -139,6 +139,30 @@ const KB = {
     for (const b of new TextEncoder().encode(text)) bin += String.fromCharCode(b);
     return btoa(bin);
   },
+  // 토큰 만료까지 남은 날 (GitHub 응답 헤더 github-authentication-token-expiration). 만료 없는 토큰이나 모르는 모양이면 null
+  // 헤더 모양: "2027-01-19 09:00:00 +0900" 또는 "2027-01-19 00:00:00 UTC"
+  tokenDaysLeft(header, now = Date.now()) {
+    const m = String(header || "").trim().match(/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2}) (?:UTC|([+-]\d{2})(\d{2}))$/);
+    if (!m) return null;
+    const at = Date.parse(`${m[1]}T${m[2]}${m[3] ? `${m[3]}:${m[4]}` : "Z"}`);
+    return Number.isNaN(at) ? null : Math.floor((at - now) / 86400000);
+  },
+  // 설정 창 '연결 확인' 결과 문장. status: GET /repos/<저장소> 응답 코드, push: 쓰기 권한, days: 토큰 남은 날
+  connection({ status, push, days }) {
+    if (status === 200 && !push) status = 403; // 저장소는 보이지만 쓸 수 없음
+    if (status !== 200) return { ok: false, text: KB.explain("GitHub", status) };
+    if (days !== null && days < 0) return { ok: false, text: KB.explain("GitHub", 401) };
+    if (days !== null && days <= 7) return { ok: true, warn: true, text: `연결됐어요. 그런데 토큰이 ${days ? `${days}일 뒤` : "오늘"} 만료돼요. 새 토큰을 만들어 넣어 주세요.` };
+    return { ok: true, text: `연결됐어요${days === null ? "" : ` · 토큰 ${days}일 남음`}` };
+  },
+  // 설정 창 진도 한 줄: "푼 문제 37/450 · Java 20 · C 5 · Python 12" (푼 언어만)
+  progress(solved) {
+    const bits = [...new Set(Array.isArray(solved?.bits) ? solved.bits.filter(b => Number.isInteger(b) && b >= 0 && b < 450) : [])];
+    if (!bits.length) return "";
+    const langs = [["Java", 0], ["C", 100], ["Python", 200], ["SQL", 300], ["Ubuntu", 400]];
+    const per = langs.map(([name, start], i) => [name, bits.filter(b => b >= start && b < (langs[i + 1]?.[1] ?? 450)).length]);
+    return [`푼 문제 ${bits.length}/450`, ...per.filter(([, n]) => n).map(([name, n]) => `${name} ${n}`)].join(" · ");
+  },
   // 기초 450제 문제 번호 → 비트 자리(0~449). 범위 밖이면 -1
   // Java 0~99, C 100~199, Python 200~299, SQL 300~399, Ubuntu 400~449 (problems.json 순서가 바뀌어도 안 흔들림)
   problemBit(id) {
