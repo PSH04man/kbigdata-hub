@@ -32,6 +32,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 });
 
 const branches = {}; // 저장소별 기본 브랜치 (한 번만 물어봄)
+const picked = new Set(); // 앱을 깐 것을 확인한 저장소 (로그인 토큰)
 const need = text => Object.assign(new Error(text), { setup: true }); // 설정 창에서 고칠 수 있는 오류
 
 async function existing({ code, ...msg }) {
@@ -45,7 +46,7 @@ async function existing({ code, ...msg }) {
 }
 
 async function config() {
-  const cfg = await chrome.storage.local.get({ token: "", repo: "", branch: "", folder: KB.FOLDER });
+  const cfg = await chrome.storage.local.get({ token: "", refreshToken: "", repo: "", branch: "", folder: KB.FOLDER });
   if (!cfg.token) throw need("GitHub에 로그인하고 저장소를 골라 주세요.");
   cfg.token = await AUTH.fresh(); // 로그인 토큰이면 끝나기 전에 새로 받음
   if (!KB.isKey(cfg.token)) throw need("토큰에 한글이나 빈칸이 섞였어요. 설정에서 토큰만 다시 붙여 넣어 주세요.");
@@ -56,6 +57,12 @@ async function config() {
     // 토큰이 틀렸거나 저장소를 못 찾으면 이름을 적기 전에 '설정이 필요해요'로 알림
     if ([401, 403, 404].includes(res.status)) throw need(KB.explain("GitHub", res.status));
     branches[cfg.repo] = (await ok(res)).default_branch;
+  }
+  // 로그인 토큰은 앱을 깐 저장소에만 쓸 수 있음 → 이름을 적기 전에 '설정이 필요해요'로 (창이 살아 있는 동안 한 번만 확인)
+  if (cfg.refreshToken && !picked.has(cfg.repo.toLowerCase())) {
+    const list = await AUTH.repos(cfg.token).catch(() => null);
+    if (list && !list.some(r => r.toLowerCase() === cfg.repo.toLowerCase())) throw need(AUTH.NOT_PICKED);
+    if (list) picked.add(cfg.repo.toLowerCase());
   }
   cfg.branch ||= branches[cfg.repo];
   return cfg;

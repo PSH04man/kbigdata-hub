@@ -2,19 +2,17 @@
 const $ = id => document.getElementById(id);
 const show = id => { for (const s of document.querySelectorAll("section")) s.hidden = s.id !== id; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const api = async (token, path) => {
-  const res = await fetch(`https://api.github.com/${path}`, { cache: "no-store", headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" } });
-  if (!res.ok) throw new Error(`GitHub ${res.status}`);
-  return res.json();
-};
 let run = 0; // '처음부터 다시'를 누르면 앞의 기다림은 버림
 const fail = text => { run++; $("fail-text").textContent = text; show("fail"); };
 
 chrome.storage.local.get({ theme: "" }, ({ theme }) => { if (theme) document.documentElement.dataset.theme = theme; });
 
 async function begin() {
-  if (await chrome.permissions.contains({ origins: AUTH.ORIGINS })) return login();
-  show("allow"); // 허락 창은 사람이 누른 순간에만 띄울 수 있음
+  if (!(await chrome.permissions.contains({ origins: AUTH.ORIGINS }))) return show("allow"); // 허락 창은 사람이 누른 순간에만 띄울 수 있음
+  // 이미 로그인돼 있으면 코드 없이 바로 저장소 고르기로 (앱 설치를 덜 끝낸 경우)
+  const { refreshToken } = await chrome.storage.local.get({ refreshToken: "" });
+  const token = refreshToken && await AUTH.fresh().catch(() => "");
+  return token ? pickRepo(++run, token) : login();
 }
 $("allow-btn").onclick = async () => {
   if (await chrome.permissions.request({ origins: AUTH.ORIGINS })) login();
@@ -52,12 +50,8 @@ async function login() {
   }
 }
 
-// 앱이 깔린 저장소 목록. 없으면 설치 화면으로 보내고, 생길 때까지(최대 10분) 기다림
-async function repos(token) {
-  const { installations } = await api(token, "user/installations");
-  const lists = await Promise.all(installations.map(i => api(token, `user/installations/${i.id}/repositories?per_page=100`)));
-  return lists.flatMap(l => l.repositories.map(r => r.full_name));
-}
+// 앱이 깔린 저장소가 없으면 설치 화면으로 보내고, 생길 때까지(최대 10분) 기다림
+const repos = token => AUTH.repos(token);
 async function pickRepo(me, token) {
   let list = await repos(token).catch(() => []);
   if (!list.length) {

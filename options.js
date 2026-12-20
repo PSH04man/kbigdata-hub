@@ -76,11 +76,12 @@ async function recheck() {
   conn.classList.remove("bad");
   conn.textContent = "연결 확인 중…";
   try {
+    if (loggedIn && !(await AUTH.repos(token)).some(r => r.toLowerCase() === repo.toLowerCase())) throw { text: AUTH.NOT_PICKED }; // 앱이 안 깔린 저장소
     const res = await gh(token, `repos/${repo}`);
     // 로그인 토큰은 8시간짜리지만 저절로 새로 받으니 만료 경고를 하지 않음
     const days = loggedIn ? null : KB.tokenDaysLeft(res.headers.get("github-authentication-token-expiration"));
     r = KB.connection({ status: res.status, push: res.ok && Boolean((await res.json()).permissions?.push), days });
-  } catch { r = { ok: false, text: "인터넷 연결을 확인해 주세요." }; }
+  } catch (e) { r = { ok: false, text: e?.text || "인터넷 연결을 확인해 주세요." }; }
   if (no !== checkNo) return;
   conn.textContent = r.text;
   conn.classList.toggle("bad", !r.ok || Boolean(r.warn));
@@ -90,9 +91,10 @@ async function loadRepos(token) {
   if (!token || !KB.isKey(token) || token === reposFor) return;
   reposFor = token;
   try {
-    const res = await gh(token, "user/repos?per_page=100&sort=pushed");
-    const list = res.ok ? await res.json() : [];
-    $("repos").replaceChildren(...list.filter(r => r.permissions?.push).map(r => Object.assign(document.createElement("option"), { value: r.full_name })));
+    // 로그인이면 앱을 깐 저장소만 (다른 저장소엔 못 씀), 직접 넣은 토큰이면 내가 쓸 수 있는 저장소
+    const names = loggedIn ? await AUTH.repos(token)
+      : await gh(token, "user/repos?per_page=100&sort=pushed").then(res => res.ok ? res.json() : []).then(list => list.filter(r => r.permissions?.push).map(r => r.full_name));
+    $("repos").replaceChildren(...names.map(n => Object.assign(document.createElement("option"), { value: n })));
   } catch { reposFor = ""; }
 }
 const read = k => typeof fields[k] === "boolean" ? $(k).checked : k === "folder" ? $(k).value.trim().replace(/^\/+|\/+$/g, "") : $(k).value.trim();

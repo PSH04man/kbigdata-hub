@@ -159,6 +159,11 @@ try {
     assert.equal(await opts.isVisible("#who"), true);
     assert.equal(await opts.isVisible("#token-field"), false);
     assert.equal(await opts.isVisible("#login"), false);
+    // 앱을 깐 저장소만 목록에, 안 깐 저장소를 적으면 '아직 고르지 않았어요' (사람 권한만 보고 '연결됐어요'라고 하면 안 됨)
+    await opts.waitForFunction(() => document.querySelectorAll("#repos option").length === 1 && document.getElementById("conn").textContent.startsWith("연결됐어요"), null, { timeout: 5000 });
+    await opts.fill("#repo", "someone/other");
+    await opts.waitForFunction(() => document.getElementById("conn").textContent.includes("아직 앱에 고르지 않았어요"), null, { timeout: 5000 });
+    await opts.fill("#repo", "someone/repo");
     await opts.click("#logout");
     assert.equal(await opts.isVisible("#login"), true);
     assert.equal((await sw.evaluate(() => chrome.storage.local.get(["token", "refreshToken"]))).refreshToken, "");

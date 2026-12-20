@@ -44,6 +44,19 @@ const AUTH = {
     })();
     return AUTH.busy;
   },
+  // 앱이 깔린 저장소 목록. 로그인 토큰은 여기 있는 저장소에만 쓸 수 있음
+  // (GET /repos/<저장소> 의 permissions.push 는 사람의 권한이라, 앱이 안 깔린 저장소도 true 로 나옴 — 2026-12-21 실제 확인)
+  async repos(token) {
+    const get = async path => {
+      const res = await fetch(`https://api.github.com/${path}`, { cache: "no-store", headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" } });
+      if (!res.ok) throw new Error(`GitHub ${res.status}`);
+      return res.json();
+    };
+    const { installations } = await get("user/installations");
+    const lists = await Promise.all(installations.map(i => get(`user/installations/${i.id}/repositories?per_page=100`)));
+    return lists.flatMap(l => l.repositories.map(r => r.full_name));
+  },
+  NOT_PICKED: "이 저장소는 아직 앱에 고르지 않았어요. 설정의 '저장소 바꾸기'에서 이 저장소를 추가해 주세요.",
   // 직접 토큰을 넣으면 로그인 값은 지움 (안 지우면 다음 새로 받기가 직접 넣은 토큰을 덮어씀)
   forget: () => chrome.storage.local.set({ refreshToken: "", tokenExpires: 0, refreshExpires: 0 }),
 };
