@@ -67,7 +67,10 @@ let checkNo = 0, reposFor = "", typing;
 async function recheck() {
   const repo = KB.normRepo(read("repo")), conn = $("conn"), no = ++checkNo;
   let token = read("token"), r;
-  if (loggedIn) try { token = await AUTH.fresh(); } catch (e) { token = ""; r = { ok: false, text: e.message }; } // 로그인 토큰이 끝났으면 새로 받음
+  if (loggedIn) { // 로그인 토큰은 background 가 새로 받아 줌 (여기서 직접 받으면 올리기와 동시에 열쇠를 써서 하나가 끊길 수 있음)
+    const got = await chrome.runtime.sendMessage({ type: "freshToken" }).catch(() => ({ error: "확장 프로그램을 다시 열어 주세요." }));
+    if (got?.error) { token = ""; r = { ok: false, text: got.error }; } else token = got?.token || "";
+  }
   if (no !== checkNo) return;
   loadRepos(token);
   if (r) { conn.hidden = false; conn.textContent = r.text; conn.classList.add("bad"); return; }
@@ -76,12 +79,12 @@ async function recheck() {
   conn.classList.remove("bad");
   conn.textContent = "연결 확인 중…";
   try {
-    if (loggedIn && !(await AUTH.repos(token)).some(r => r.toLowerCase() === repo.toLowerCase())) throw { text: AUTH.NOT_PICKED }; // 앱이 안 깔린 저장소
+    if (loggedIn && !AUTH.has(await AUTH.repos(token), repo)) throw { text: AUTH.NOT_PICKED }; // 앱이 안 깔린 저장소
     const res = await gh(token, `repos/${repo}`);
     // 로그인 토큰은 8시간짜리지만 저절로 새로 받으니 만료 경고를 하지 않음
     const days = loggedIn ? null : KB.tokenDaysLeft(res.headers.get("github-authentication-token-expiration"));
     r = KB.connection({ status: res.status, push: res.ok && Boolean((await res.json()).permissions?.push), days });
-  } catch (e) { r = { ok: false, text: e?.text || "인터넷 연결을 확인해 주세요." }; }
+  } catch (e) { r = { ok: false, text: e?.text || (e?.status && (loggedIn && AUTH.explain(e.status) || KB.explain("GitHub", e.status))) || "인터넷 연결을 확인해 주세요." }; }
   if (no !== checkNo) return;
   conn.textContent = r.text;
   conn.classList.toggle("bad", !r.ok || Boolean(r.warn));
@@ -118,8 +121,8 @@ $("save").onclick = async () => {
     cfg.repo && !KB.normRepo(cfg.repo) ? "저장소는 hong/codingTest처럼 적어 주세요." : "";
   if (problem) return showStatus(problem, true);
   if (cfg.repo) $("repo").value = cfg.repo = KB.normRepo(cfg.repo);
-  if (loggedIn) cfg.token = (await chrome.storage.local.get({ token: "" })).token; // 칸의 옛 로그인 토큰으로 새로 받은 토큰을 덮지 않게
-  const todo = !cfg.token !== !cfg.repo && (cfg.token ? "저장소" : "GitHub 로그인(또는 토큰)"); // 하나만 넣어도 저장은 하고, 남은 것을 알려 줌
+  if (loggedIn) delete cfg.token; // 로그인 토큰은 background 가 바꾸므로 설정 창에서는 쓰지 않음 (칸의 옛 값으로 새 토큰을 덮지 않게)
+  const todo = !loggedIn && !cfg.token !== !cfg.repo && (cfg.token ? "저장소" : "GitHub 로그인(또는 토큰)"); // 하나만 넣어도 저장은 하고, 남은 것을 알려 줌
   chrome.storage.local.set(cfg, () => { showRepo(cfg.repo); showStatus(todo ? `저장했어요. ${todo}도 넣어야 올릴 수 있어요.` : "저장했어요", false, todo); recheck(); });
 };
 function showStatus(text, err, keep) {

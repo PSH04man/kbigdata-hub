@@ -59,7 +59,7 @@ const ctx = await chromium.launchPersistentContext(profile, {
 const errors = [];
 const results = [];
 async function check(name, fn) {
-  try { await fn(); results.push(`ok  ${name}`); } catch (e) { results.push(`FAIL ${name}: ${e.message.split("\n")[0]}`); }
+  try { await fn(); results.push(`ok  ${name}`); } catch (e) { results.push(`FAIL ${name}: ${e.message.replace(/\s+/g, " ").slice(0, 300)} @ ${(e.stack || "").split("\n").find(l => l.includes("screen.mjs"))?.trim() || ""}`); }
 }
 try {
   const sw = ctx.serviceWorkers()[0] || await ctx.waitForEvent("serviceworker", { timeout: 15000 });
@@ -167,6 +167,19 @@ try {
     await opts.click("#logout");
     assert.equal(await opts.isVisible("#login"), true);
     assert.equal((await sw.evaluate(() => chrome.storage.local.get(["token", "refreshToken"]))).refreshToken, "");
+    // 다시 로그인: 설정된 저장소(someone/old)에 앱이 없으면 말없이 바꾸지 않고 물어봄. 그동안 토큰은 저장 안 함
+    polls = 0;
+    await sw.evaluate(() => chrome.storage.local.set({ repo: "someone/old" }));
+    const again = await ctx.newPage();
+    await again.goto(`chrome-extension://${new URL(sw.url()).host}/login.html`);
+    await again.waitForFunction(() => !document.getElementById("pick").hidden, null, { timeout: 5000 });
+    assert.match(await again.textContent("#pick-note"), /someone\/old/);
+    assert.equal((await sw.evaluate(() => chrome.storage.local.get({ refreshToken: "" }))).refreshToken, ""); // 아직 안 바뀜
+    await again.click("#pick-btn");
+    await again.waitForFunction(() => !document.getElementById("done").hidden, null, { timeout: 5000 });
+    const after = await sw.evaluate(() => chrome.storage.local.get(["repo", "refreshToken"]));
+    assert.equal(after.repo, "someone/repo"); assert.equal(after.refreshToken, "ghr_test"); // 고른 순간 토큰과 저장소를 한 번에
+    await again.close();
     await opts.close();
   });
 } finally {

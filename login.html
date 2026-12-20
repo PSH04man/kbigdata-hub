@@ -22,7 +22,7 @@
 </section>
 
 <section id="code" hidden>
-  <ol><li>아래 버튼을 누르면 코드가 복사되고 GitHub가 열려요.</li><li>코드를 붙여 넣고 <b>Continue</b> → <b>Authorize</b>를 눌러요.</li><li>이 탭으로 돌아오면 끝나 있어요.</li></ol>
+  <ol><li>아래 버튼을 누르면 코드가 복사되고 GitHub가 열려요.</li><li>코드를 붙여 넣고 <b>Continue</b> → <b>Authorize</b>를 눌러요.</li><li><b>이 탭은 닫지 마세요.</b> 승인하면 여기서 저절로 넘어가요.</li></ol>
   <div class="code" id="user-code"></div>
   <button class="cta" id="open-btn" type="button">코드 복사하고 GitHub 열기</button>
   <p class="wait" id="code-wait">GitHub에서 승인하기를 기다리는 중…</p>
@@ -37,8 +37,10 @@
 
 <section id="pick" hidden>
   <p>어느 저장소에 올릴까요?</p>
+  <p class="desc" id="pick-note"></p>
   <select id="repo-list" aria-label="저장소"></select>
   <button class="cta" id="pick-btn" type="button">이 저장소로 정하기</button>
+  <p class="wait"><a href="#" id="add-btn">목록에 없으면 저장소 추가하기 ↗</a></p>
 </section>
 
 <section id="done" hidden>

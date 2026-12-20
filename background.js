@@ -20,19 +20,33 @@ chrome.contextMenus.onClicked.addListener(({ menuItemId }) => {
 });
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
-  // 이 확장의 포털 탭(content.js)에서 온 것만 받음. 다른 곳이면 토큰을 쓰는 일은 하지 않음
-  if (sender.id !== chrome.runtime.id || sender.origin !== "https://portal.k-bigdata.kr") return;
+  if (sender.id !== chrome.runtime.id) return;
+  // 설정 창(확장 화면)은 로그인 토큰을 여기서 받아 감: 열쇠로 새로 받는 일은 이 워커 한 곳에서만 (동시에 쓰면 하나가 끊김)
+  if (sender.url?.startsWith(chrome.runtime.getURL("")) && msg.type === "freshToken") {
+    AUTH.fresh().then(token => reply({ token }), err => reply({ error: err.message }));
+    return true;
+  }
+  // 그 밖에는 이 확장의 포털 탭(content.js)에서 온 것만 받음. 다른 곳이면 토큰을 쓰는 일은 하지 않음
+  if (sender.origin !== "https://portal.k-bigdata.kr") return;
   if (msg.type === "existingNames") { // 다른 PC에서 올린 것까지, 이 문제의 풀이 파일 이름. same: 지금 코드와 똑같은 파일
-    existing(msg).then(reply, err => reply({ names: [], setup: err.setup && err.message }));
+    existing(msg).then(reply, async err => { err = await forLogin(err); reply({ names: [], setup: err.setup && err.message }); });
     return true;
   }
   if (msg.type === "openOptions") return void chrome.tabs.create({ url: chrome.runtime.getURL("options.html") }); // 옵션 메뉴는 두지 않음(아이콘 창과 겹침) → 설정 화면을 탭으로 엶
-  upload(msg).then(done => reply({ ok: true, ...done }), err => reply({ ok: false, error: KB.friendly(err.message) }));
+  upload(msg).then(done => reply({ ok: true, ...done }), async err => reply({ ok: false, error: KB.friendly((await forLogin(err)).message) }));
   return true; // 비동기 응답
 });
 
+// 로그인 토큰이면 GitHub 401·403·404 를 로그인에 맞는 말로 ('토큰을 새로 넣어 주세요'는 토큰 칸이 숨겨져 있어 틀린 안내)
+async function forLogin(err) {
+  const status = +(/^GitHub (\d{3}):/.exec(err.message)?.[1]);
+  const { refreshToken } = await chrome.storage.local.get({ refreshToken: "" });
+  const text = refreshToken && status && AUTH.explain(status);
+  return text ? need(text) : err;
+}
+
 const branches = {}; // 저장소별 기본 브랜치 (한 번만 물어봄)
-const picked = new Set(); // 앱을 깐 것을 확인한 저장소 (로그인 토큰)
+const picked = {}; // 앱을 깐 것을 확인한 저장소 → 확인한 시각 (로그인 토큰, 1분 동안만 믿음: 그사이 앱을 지울 수 있음)
 const need = text => Object.assign(new Error(text), { setup: true }); // 설정 창에서 고칠 수 있는 오류
 
 async function existing({ code, ...msg }) {
@@ -52,17 +66,17 @@ async function config() {
   if (!KB.isKey(cfg.token)) throw need("토큰에 한글이나 빈칸이 섞였어요. 설정에서 토큰만 다시 붙여 넣어 주세요.");
   cfg.repo = KB.normRepo(cfg.repo); // 예전에 주소째 저장한 값도 받아 줌
   if (!cfg.repo) throw need("설정에서 저장소를 hong/codingTest처럼 적어 주세요.");
+  // 로그인 토큰은 앱을 깐 저장소에만 쓸 수 있음 → 저장소를 읽기 전에 먼저 확인 (안 깐 비공개 저장소는 404 라 엉뚱한 안내가 나감)
+  if (cfg.refreshToken && !(Date.now() - (picked[cfg.repo.toLowerCase()] || 0) < 60000)) {
+    const list = await AUTH.repos(cfg.token).catch(e => { if (e.status === 401) throw need(AUTH.RELOGIN); throw e; }); // 목록을 못 읽으면 통과시키지 않음
+    if (!AUTH.has(list, cfg.repo)) throw need(AUTH.NOT_PICKED);
+    picked[cfg.repo.toLowerCase()] = Date.now();
+  }
   if (!cfg.branch && !branches[cfg.repo]) {
     const res = await api(cfg, "");
     // 토큰이 틀렸거나 저장소를 못 찾으면 이름을 적기 전에 '설정이 필요해요'로 알림
     if ([401, 403, 404].includes(res.status)) throw need(KB.explain("GitHub", res.status));
     branches[cfg.repo] = (await ok(res)).default_branch;
-  }
-  // 로그인 토큰은 앱을 깐 저장소에만 쓸 수 있음 → 이름을 적기 전에 '설정이 필요해요'로 (창이 살아 있는 동안 한 번만 확인)
-  if (cfg.refreshToken && !picked.has(cfg.repo.toLowerCase())) {
-    const list = await AUTH.repos(cfg.token).catch(() => null);
-    if (list && !list.some(r => r.toLowerCase() === cfg.repo.toLowerCase())) throw need(AUTH.NOT_PICKED);
-    if (list) picked.add(cfg.repo.toLowerCase());
   }
   cfg.branch ||= branches[cfg.repo];
   return cfg;

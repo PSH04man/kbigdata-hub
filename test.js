@@ -187,6 +187,21 @@ console.log("portal ok");
   assert.strictEqual(calls, 1); assert.strictEqual(store.refreshToken, "ghr_new");
   // 열쇠가 끝났으면 '다시 로그인' (설정에서 고칠 오류)
   store.tokenExpires = 0; answer = { error: "bad_refresh_token" };
-  await assert.rejects(AUTH.fresh(), e => e.setup && /다시 로그인/.test(e.message));
+  await assert.rejects(AUTH.fresh(), e => e.setup && e.message === AUTH.RELOGIN);
+  // 새로 받는 중에 로그아웃하면(열쇠가 지워짐) 받은 토큰을 다시 써 넣지 않음
+  Object.assign(store, { token: "ghu_x", refreshToken: "ghr_x", tokenExpires: 0 });
+  answer = { access_token: "ghu_late", refresh_token: "ghr_late", expires_in: 28800 };
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (...a) => { Object.assign(store, { token: "", refreshToken: "" }); return realFetch(...a); };
+  await assert.rejects(AUTH.fresh(), e => e.setup);
+  assert.strictEqual(store.refreshToken, ""); assert.strictEqual(store.token, "");
+  globalThis.fetch = realFetch;
+  // github.com 이 4xx 로 오류를 줘도 본문(error)을 돌려줌 (취소·시간 초과를 알아보게)
+  globalThis.fetch = async () => ({ ok: false, status: 400, json: async () => ({ error: "access_denied" }) });
+  assert.deepStrictEqual(await AUTH.post("login/oauth/access_token", {}), { error: "access_denied" });
+  globalThis.fetch = realFetch;
+  // 로그인 토큰의 GitHub 오류 문장
+  assert.strictEqual(AUTH.explain(401), AUTH.RELOGIN); assert.strictEqual(AUTH.explain(404), AUTH.NOT_PICKED); assert.strictEqual(AUTH.explain(500), null);
+  assert.ok(AUTH.has(["Hong/CodingTest"], "hong/codingtest"));
   console.log("auth ok");
 })().catch(e => { console.error(e); process.exitCode = 1; });
