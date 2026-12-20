@@ -1,4 +1,4 @@
-importScripts("lib.js");
+importScripts("lib.js", "auth.js");
 
 // 처음 설치하면 안내 사이트를 한 번 엶 (업데이트 때는 열지 않음). tabs.create 는 권한이 필요 없음
 const GUIDE = "https://psh04man.github.io/kbigdata-hub-site/?installed=1";
@@ -46,7 +46,8 @@ async function existing({ code, ...msg }) {
 
 async function config() {
   const cfg = await chrome.storage.local.get({ token: "", repo: "", branch: "", folder: KB.FOLDER });
-  if (!cfg.token) throw need("GitHub 토큰과 저장소를 먼저 넣어 주세요.");
+  if (!cfg.token) throw need("GitHub에 로그인하고 저장소를 골라 주세요.");
+  cfg.token = await AUTH.fresh(); // 로그인 토큰이면 끝나기 전에 새로 받음
   if (!KB.isKey(cfg.token)) throw need("토큰에 한글이나 빈칸이 섞였어요. 설정에서 토큰만 다시 붙여 넣어 주세요.");
   cfg.repo = KB.normRepo(cfg.repo); // 예전에 주소째 저장한 값도 받아 줌
   if (!cfg.repo) throw need("설정에서 저장소를 hong/codingTest처럼 적어 주세요.");

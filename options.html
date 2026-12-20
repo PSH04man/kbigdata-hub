@@ -1,26 +1,13 @@
 <!doctype html>
 <meta charset="utf-8">
 <title>K-BigData Hub 설정</title>
+<link rel="stylesheet" href="ui.css">
 <style>
-  /* 회색 채움 입력칸, 파란 스위치·세그먼트, 하단 꽉 찬 버튼 */
-  /* 색: IBM Carbon Design System (Apache-2.0), 강조색(--blue)만 포털 남색 */
-  :root { --bg:#fff; --text:#161616; --sub:#6f6f6f; --body:#525252; --fill:#f4f4f4; --line:#e0e0e0; --blue:#173b80; --blue-d:#122f66; --on:#fff; --link:#173b80; --off:#8d8d8d; --seg:#fff; --red:#da1e28; }
-  /* 다크: 저장한 테마가 없으면 윈도우 설정을 따른다 */
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme=light]) { --bg:#262626; --text:#f4f4f4; --sub:#a8a8a8; --body:#c6c6c6; --fill:#393939; --line:#525252; --blue:#78a9ff; --blue-d:#a6c8ff; --on:#161616; --link:#78a9ff; --off:#8d8d8d; --seg:#6f6f6f; --red:#ff8389; }
-  }
-  :root[data-theme=dark] { --bg:#262626; --text:#f4f4f4; --sub:#a8a8a8; --body:#c6c6c6; --fill:#393939; --line:#525252; --blue:#78a9ff; --blue-d:#a6c8ff; --on:#161616; --link:#78a9ff; --off:#8d8d8d; --seg:#6f6f6f; --red:#ff8389; }
   .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
   .theme { display: flex; padding: 2px; border-radius: 9px; background: var(--fill); }
   .theme button { width: 28px; height: 24px; border: 0; border-radius: 7px; background: none; color: var(--sub); font-size: 13px; line-height: 1; cursor: pointer; }
   .theme button.on { background: var(--seg); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.1); }
-  @font-face { font-family: "Pretendard"; font-weight: 45 920; font-display: swap; src: url(fonts/PretendardVariable.woff2) format("woff2-variations"); }
-  * { box-sizing: border-box; }
   ::-webkit-scrollbar { display: none; } /* 몇 px 넘칠 때 스크롤바가 생기지 않게 (스크롤 자체는 됨) */
-  body { word-break: keep-all; overflow-wrap: anywhere; width: 360px; margin: 0; padding: 16px 18px 12px; background: var(--bg); color: var(--text);
-         font: 15px/1.5 "Pretendard", -apple-system, "Malgun Gothic", sans-serif; }
-  h1 { font-size: 20px; font-weight: 700; margin: 0 0 2px; letter-spacing: -0.3px; }
-  .desc { color: var(--sub); font-size: 13px; margin: 0 0 14px; }
   a.peek { display: flex; align-items: center; text-decoration: none; } a.peek[hidden] { display: none; }
   #repo { padding-right: 76px; }
   .field { margin-bottom: 12px; }
@@ -48,15 +35,15 @@
   .switch input:focus-visible + i { outline: 2px solid var(--blue); outline-offset: 2px; }
   details { margin-bottom: 8px; }
   summary { color: var(--sub); font-size: 13px; font-weight: 600; cursor: pointer; padding: 0 0 10px; }
-  .cta { width: 100%; height: 48px; border: 0; border-radius: 16px; background: var(--blue); color: var(--on);
-         font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; transition: background .15s, transform .1s; }
-  .cta:hover { background: var(--blue-d); }
-  .cta:active { transform: scale(.98); }
   .links { display: flex; justify-content: center; gap: 16px; margin-top: 2px; }
   .links a { color: var(--sub); font-size: 12px; text-decoration: none; }
   .links a:hover { color: var(--link); text-decoration: underline; }
   .progress { margin-top: -10px; color: var(--link); font-weight: 600; } .progress[hidden], .conn[hidden] { display: none; }
   .conn { color: var(--link); font-weight: 600; } .conn.bad { color: var(--red); }
+  .login { margin-bottom: 14px; } .login[hidden], #token-field[hidden] { display: none; }
+  .who { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; color: var(--text); } .who[hidden] { display: none; }
+  .who a, .who button { padding: 0; border: 0; background: none; color: var(--sub); font: inherit; font-size: 12px; text-decoration: none; cursor: pointer; }
+  .who a { margin-left: auto; } .who a:hover, .who button:hover { color: var(--link); text-decoration: underline; }
   #status { text-align: center; color: var(--link); font-size: 13px; font-weight: 600; min-height: 18px; margin-top: 4px; }
 </style>
 
@@ -70,8 +57,10 @@
 <p class="desc">문제를 맞히면 내 코드를 GitHub에 올려요.</p>
   <p class="desc progress" id="progress" hidden></p>
 
-<div class="field">
-  <label class="label" for="token">GitHub 토큰</label>
+<button class="cta login" id="login" type="button">GitHub로 로그인</button>
+<p class="desc who" id="who" hidden><b>GitHub에 로그인됨</b><a id="install" target="_blank" rel="noopener">저장소 바꾸기 ↗</a><button type="button" id="logout">로그아웃</button></p>
+<div class="field" id="token-field">
+  <label class="label" for="token">또는 GitHub 토큰 직접 넣기</label>
   <span class="pw"><input id="token" type="password" placeholder="github_pat_…" autocomplete="off"><button type="button" class="peek" data-for="token" aria-label="토큰 보기" aria-pressed="false">보기</button></span>
 </div>
 
@@ -102,4 +91,5 @@
 <div id="status" role="status"></div>
 <div class="links"><a href="https://psh04man.github.io/kbigdata-hub-site/" target="_blank" rel="noopener">설정 방법 보기 ↗</a><a id="feedback" href="https://github.com/PSH04man/kbigdata-hub/issues/new" target="_blank" rel="noopener">의견 보내기 ↗</a></div>
 <script src="lib.js"></script>
+<script src="auth.js"></script>
 <script src="options.js"></script>

@@ -8,6 +8,7 @@
   "host_permissions": [
     "https://api.github.com/*"
   ],
+  "optional_host_permissions": ["https://github.com/*"],
   "background": { "service_worker": "background.js" },
   "content_scripts": [
     { "matches": ["https://portal.k-bigdata.kr/coding.html*"], "js": ["lib.js", "portal.js", "card.js", "content.js"] }

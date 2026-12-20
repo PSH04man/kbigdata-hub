@@ -1,0 +1,56 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>K-BigData Hub · GitHub 로그인</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+  body { width: auto; max-width: 420px; margin: 48px auto; padding: 0 20px; }
+  section[hidden] { display: none; }
+  .code { margin: 16px 0; padding: 18px; border-radius: 16px; background: var(--fill); text-align: center;
+          font: 700 34px/1 ui-monospace, Consolas, monospace; letter-spacing: 4px; user-select: all; }
+  ol { margin: 0 0 16px; padding-left: 20px; color: var(--body); font-size: 14px; } li + li { margin-top: 4px; }
+  .wait { color: var(--sub); font-size: 13px; text-align: center; margin-top: 12px; }
+  .err { color: var(--red); font-weight: 600; }
+  select { width: 100%; height: 44px; margin-bottom: 12px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--fill); color: var(--text); font: inherit; }
+  .done { color: var(--link); font-weight: 700; }
+</style>
+<h1>GitHub 로그인</h1>
+<p class="desc">토큰을 만들 필요 없이, GitHub에서 승인만 누르면 돼요.</p>
+
+<section id="allow" hidden>
+  <p class="desc">GitHub 로그인 화면과 이야기하려면 크롬의 허락이 한 번 필요해요.</p>
+  <button class="cta" id="allow-btn" type="button">허락하고 시작하기</button>
+</section>
+
+<section id="code" hidden>
+  <ol><li>아래 버튼을 누르면 코드가 복사되고 GitHub가 열려요.</li><li>코드를 붙여 넣고 <b>Continue</b> → <b>Authorize</b>를 눌러요.</li><li>이 탭으로 돌아오면 끝나 있어요.</li></ol>
+  <div class="code" id="user-code"></div>
+  <button class="cta" id="open-btn" type="button">코드 복사하고 GitHub 열기</button>
+  <p class="wait" id="code-wait">GitHub에서 승인하기를 기다리는 중…</p>
+</section>
+
+<section id="install" hidden>
+  <p>로그인했어요. 이제 풀이를 올릴 <b>저장소</b>를 하나 골라 주세요.</p>
+  <ol><li>버튼을 누르면 GitHub가 열려요.</li><li><b>Only select repositories</b>에서 저장소를 고르고 <b>Install</b>을 눌러요.</li></ol>
+  <button class="cta" id="install-btn" type="button">저장소 고르러 가기</button>
+  <p class="wait">고르기를 기다리는 중…</p>
+</section>
+
+<section id="pick" hidden>
+  <p>어느 저장소에 올릴까요?</p>
+  <select id="repo-list" aria-label="저장소"></select>
+  <button class="cta" id="pick-btn" type="button">이 저장소로 정하기</button>
+</section>
+
+<section id="done" hidden>
+  <p class="done" id="done-text"></p>
+  <p class="desc">이 탭은 닫아도 돼요. 포털에서 문제를 맞히면 GitHub에 올라가요.</p>
+</section>
+
+<section id="fail" hidden>
+  <p class="err" id="fail-text"></p>
+  <button class="cta" id="retry-btn" type="button">처음부터 다시</button>
+</section>
+
+<script src="lib.js"></script>
+<script src="auth.js"></script>
+<script src="login.js"></script>

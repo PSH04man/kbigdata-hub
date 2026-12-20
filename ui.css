@@ -1,0 +1,17 @@
+/* options.html · login.html 공용: 색(IBM Carbon, Apache-2.0, 강조색만 포털 남색)·글꼴·제목·큰 버튼 */
+:root { --bg:#fff; --text:#161616; --sub:#6f6f6f; --body:#525252; --fill:#f4f4f4; --line:#e0e0e0; --blue:#173b80; --blue-d:#122f66; --on:#fff; --link:#173b80; --off:#8d8d8d; --seg:#fff; --red:#da1e28; }
+/* 다크: 저장한 테마가 없으면 윈도우 설정을 따른다 */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) { --bg:#262626; --text:#f4f4f4; --sub:#a8a8a8; --body:#c6c6c6; --fill:#393939; --line:#525252; --blue:#78a9ff; --blue-d:#a6c8ff; --on:#161616; --link:#78a9ff; --off:#8d8d8d; --seg:#6f6f6f; --red:#ff8389; }
+}
+:root[data-theme=dark] { --bg:#262626; --text:#f4f4f4; --sub:#a8a8a8; --body:#c6c6c6; --fill:#393939; --line:#525252; --blue:#78a9ff; --blue-d:#a6c8ff; --on:#161616; --link:#78a9ff; --off:#8d8d8d; --seg:#6f6f6f; --red:#ff8389; }
+@font-face { font-family: "Pretendard"; font-weight: 45 920; font-display: swap; src: url(fonts/PretendardVariable.woff2) format("woff2-variations"); }
+* { box-sizing: border-box; }
+body { word-break: keep-all; overflow-wrap: anywhere; width: 360px; margin: 0; padding: 16px 18px 12px; background: var(--bg); color: var(--text);
+       font: 15px/1.5 "Pretendard", -apple-system, "Malgun Gothic", sans-serif; }
+h1 { font-size: 20px; font-weight: 700; margin: 0 0 2px; letter-spacing: -0.3px; }
+.desc { color: var(--sub); font-size: 13px; margin: 0 0 14px; }
+.cta { width: 100%; height: 48px; border: 0; border-radius: 16px; background: var(--blue); color: var(--on);
+       font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; transition: background .15s, transform .1s; }
+.cta:hover { background: var(--blue-d); }
+.cta:active { transform: scale(.98); }

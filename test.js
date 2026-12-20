@@ -159,3 +159,34 @@ for (const [prefix, n] of Object.entries(PORTAL.COUNTS)) {
 }
 assert.strictEqual(Object.values(PORTAL.COUNTS).reduce((a, b) => a + b), 450);
 console.log("portal ok");
+
+// GitHub 로그인 토큰 새로 받기 (auth.js): 가짜 storage·fetch 로
+(async () => {
+  const store = {};
+  globalThis.chrome = { storage: { local: {
+    get: async d => Object.fromEntries(Object.entries(d).map(([k, v]) => [k, k in store ? store[k] : v])),
+    set: async o => Object.assign(store, o),
+  } } };
+  let calls = 0, answer;
+  globalThis.fetch = async () => { calls++; await new Promise(r => setTimeout(r, 10)); return { ok: true, json: async () => answer }; };
+  require("./auth.js");
+  const { AUTH } = globalThis;
+  const t0 = Date.parse("2026-12-20T00:00:00Z");
+  assert.deepStrictEqual(AUTH.fields({ access_token: "ghu_a", refresh_token: "ghr_a", expires_in: 28800, refresh_token_expires_in: 15724800 }, t0),
+    { token: "ghu_a", refreshToken: "ghr_a", tokenExpires: t0 + 28800000, refreshExpires: t0 + 15724800000 });
+  // 직접 넣은 토큰(refreshToken 없음)은 그대로, 묻지 않음
+  Object.assign(store, { token: "github_pat_x", refreshToken: "", tokenExpires: 0 });
+  assert.strictEqual(await AUTH.fresh(), "github_pat_x"); assert.strictEqual(calls, 0);
+  // 아직 넉넉하면 그대로
+  Object.assign(store, { token: "ghu_old", refreshToken: "ghr_old", tokenExpires: Date.now() + 3600000 });
+  assert.strictEqual(await AUTH.fresh(), "ghu_old"); assert.strictEqual(calls, 0);
+  // 5분 안에 끝나면 새로 받음. 동시에 여러 번 불러도 한 번만 (열쇠가 한 번 쓰면 끝나서)
+  store.tokenExpires = Date.now() + 60000;
+  answer = { access_token: "ghu_new", refresh_token: "ghr_new", expires_in: 28800, refresh_token_expires_in: 15724800 };
+  assert.deepStrictEqual(await Promise.all([AUTH.fresh(), AUTH.fresh(), AUTH.fresh()]), ["ghu_new", "ghu_new", "ghu_new"]);
+  assert.strictEqual(calls, 1); assert.strictEqual(store.refreshToken, "ghr_new");
+  // 열쇠가 끝났으면 '다시 로그인' (설정에서 고칠 오류)
+  store.tokenExpires = 0; answer = { error: "bad_refresh_token" };
+  await assert.rejects(AUTH.fresh(), e => e.setup && /다시 로그인/.test(e.message));
+  console.log("auth ok");
+})().catch(e => { console.error(e); process.exitCode = 1; });

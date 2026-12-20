@@ -132,6 +132,38 @@ try {
     await opts.fill("#repo", "someone/repo"); // 다음 시험을 위해 되돌림
     await opts.close();
   });
+  // GitHub 로그인 탭: 코드 받기 → (승인 기다림) → 토큰 저장 → 앱이 깔린 저장소로 정함 → 설정 창은 '로그인됨'
+  // 가짜 github.com 응답. 시험에선 크롬 허락 창을 누를 수 없어서 '이미 허락됨'으로 둠
+  await check("GitHub 로그인: 코드 → 토큰 저장 → 저장소 정함 → 설정 창 '로그인됨'", async () => {
+    await ctx.addInitScript(() => { if (location.protocol === "chrome-extension:") chrome.permissions.contains = async () => true; });
+    let polls = 0;
+    const cors = { "access-control-allow-origin": "*" };
+    await ctx.route("https://github.com/login/**", r => {
+      const u = r.request().url(), json = body => r.fulfill({ status: 200, contentType: "application/json", headers: cors, body: JSON.stringify(body) });
+      if (u.endsWith("/login/device/code")) return json({ device_code: "dev", user_code: "ABCD-1234", verification_uri: "https://github.com/login/device", interval: 0.05, expires_in: 900 });
+      return json(++polls < 2 ? { error: "authorization_pending" } : { access_token: "ghu_test", refresh_token: "ghr_test", expires_in: 28800, refresh_token_expires_in: 15724800 });
+    });
+    await ctx.route("https://api.github.com/user/installations**", r => r.fulfill({ status: 200, contentType: "application/json",
+      body: JSON.stringify(r.request().url().includes("/repositories") ? { repositories: [{ full_name: "someone/repo" }] } : { installations: [{ id: 1 }] }) }));
+    const login = await ctx.newPage();
+    login.on("pageerror", e => errors.push("login: " + e.message));
+    await login.goto(`chrome-extension://${new URL(sw.url()).host}/login.html`);
+    assert.equal(await login.textContent("#user-code"), "ABCD-1234");
+    await login.waitForFunction(() => !document.getElementById("done").hidden, null, { timeout: 5000 });
+    assert.equal(await login.textContent("#done-text"), "연결됐어요 · someone/repo"); // 이미 적힌 저장소가 앱 목록에 있으면 그대로
+    const saved = await sw.evaluate(() => chrome.storage.local.get(["token", "refreshToken", "tokenExpires"]));
+    assert.equal(saved.token, "ghu_test"); assert.equal(saved.refreshToken, "ghr_test"); assert.ok(saved.tokenExpires > Date.now());
+    await login.close();
+    const opts = await ctx.newPage();
+    await opts.goto(`chrome-extension://${new URL(sw.url()).host}/options.html`);
+    assert.equal(await opts.isVisible("#who"), true);
+    assert.equal(await opts.isVisible("#token-field"), false);
+    assert.equal(await opts.isVisible("#login"), false);
+    await opts.click("#logout");
+    assert.equal(await opts.isVisible("#login"), true);
+    assert.equal((await sw.evaluate(() => chrome.storage.local.get(["token", "refreshToken"]))).refreshToken, "");
+    await opts.close();
+  });
 } finally {
   await ctx.close();
   rmSync(profile, { recursive: true, force: true });
