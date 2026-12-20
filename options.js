@@ -26,6 +26,9 @@ function showRepo(text) {
   if (repo) link.href = KB.webUrl(repo);
 }
 
+let loggedIn = false; // load() 보다 먼저 (저장값을 바로 돌려주는 환경에서도 깨지지 않게)
+let checkNo = 0, reposFor = "", typing;
+const gh = (token, path) => fetch(`https://api.github.com/${path}`, { cache: "no-store", headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" } });
 function load() {
   chrome.storage.local.get({ ...fields, refreshToken: "" }, cfg => {
     showRepo(cfg.repo);
@@ -34,10 +37,8 @@ function load() {
     recheck(); // 창을 열 때마다 토큰이 아직 되는지 (만료 전에 알림)
   });
 }
-load();
 
 // GitHub 로그인: 로그인은 탭에서 함 (GitHub 를 여는 순간 이 작은 창은 닫히므로)
-let loggedIn = false;
 function setLoggedIn(on) {
   loggedIn = on;
   $("login").hidden = on;
@@ -61,8 +62,6 @@ chrome.storage.onChanged.addListener(c => {
 // 진도 한 줄 (푼 기록은 이 브라우저에만 있음)
 chrome.storage.local.get({ solved: null }, ({ solved }) => { $("progress").textContent = KB.progress(solved); $("progress").hidden = !$("progress").textContent; });
 
-const gh = (token, path) => fetch(`https://api.github.com/${path}`, { cache: "no-store", headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" } });
-let checkNo = 0, reposFor = "", typing;
 // 연결 확인: 저장소를 읽어 쓰기 권한·토큰 만료일을 봄 → 문제를 푼 뒤가 아니라 지금 알려 줌. 늦게 온 옛 결과는 버림
 async function recheck() {
   const repo = KB.normRepo(read("repo")), conn = $("conn"), no = ++checkNo;
@@ -135,3 +134,5 @@ function showStatus(text, err, keep) {
 document.querySelector("details").ontoggle = e => e.target.open && scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" });
 
 $("feedback").href = KB.feedbackUrl(chrome.runtime.getManifest().version, navigator.userAgent);
+
+load(); // 맨 끝에서: 위의 함수·값이 모두 준비된 뒤에 저장값을 읽음
