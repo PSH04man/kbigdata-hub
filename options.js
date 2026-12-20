@@ -41,11 +41,13 @@ function load() {
 // GitHub 로그인: 로그인은 탭에서 함 (GitHub 를 여는 순간 이 작은 창은 닫히므로)
 function setLoggedIn(on) {
   loggedIn = on;
-  $("login").hidden = on;
+  $("login").hidden = $("login-note").hidden = on;
   $("who").hidden = !on;
   $("token-field").hidden = on; // 로그인 토큰은 8시간마다 바뀌어서 보여 줄 필요 없음
 }
 $("login").onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL("login.html") });
+// 로그인 도중 탭을 닫았으면 버튼이 '이어 하기'로 (도중 상태는 login.js 가 storage.session 에 둠)
+chrome.storage.session.get("kbhubLogin").then(({ kbhubLogin }) => { if (kbhubLogin) $("login").textContent = "GitHub 로그인 이어 하기"; }).catch(() => {});
 $("install").href = AUTH.INSTALL_URL;
 $("logout").onclick = () => chrome.storage.local.set({ token: "", refreshToken: "", tokenExpires: 0, refreshExpires: 0 }, () => {
   $("token").value = "";

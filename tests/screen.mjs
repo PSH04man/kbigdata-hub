@@ -136,11 +136,12 @@ try {
   // 가짜 github.com 응답. 시험에선 크롬 허락 창을 누를 수 없어서 '이미 허락됨'으로 둠
   await check("GitHub 로그인: 코드 → 토큰 저장 → 저장소 정함 → 설정 창 '로그인됨'", async () => {
     await ctx.addInitScript(() => { if (location.protocol === "chrome-extension:") chrome.permissions.contains = async () => true; });
-    let polls = 0;
+    let polls = 0, codes = 0, waitOnly = false;
     const cors = { "access-control-allow-origin": "*" };
     await ctx.route("https://github.com/login/**", r => {
       const u = r.request().url(), json = body => r.fulfill({ status: 200, contentType: "application/json", headers: cors, body: JSON.stringify(body) });
-      if (u.endsWith("/login/device/code")) return json({ device_code: "dev", user_code: "ABCD-1234", verification_uri: "https://github.com/login/device", interval: 0.05, expires_in: 900 });
+      if (u.endsWith("/login/device/code")) return json({ device_code: "dev" + ++codes, user_code: codes === 1 ? "ABCD-1234" : "WXYZ-9876", verification_uri: "https://github.com/login/device", interval: 0.05, expires_in: 900 });
+      if (waitOnly) return json({ error: "authorization_pending" }); // 아직 승인 안 함
       return json(++polls < 2 ? { error: "authorization_pending" } : { access_token: "ghu_test", refresh_token: "ghr_test", expires_in: 28800, refresh_token_expires_in: 15724800 });
     });
     await ctx.route("https://api.github.com/user/installations**", r => r.fulfill({ status: 200, contentType: "application/json",
@@ -180,6 +181,25 @@ try {
     const after = await sw.evaluate(() => chrome.storage.local.get(["repo", "refreshToken"]));
     assert.equal(after.repo, "someone/repo"); assert.equal(after.refreshToken, "ghr_test"); // 고른 순간 토큰과 저장소를 한 번에
     await again.close();
+    // 로그인 도중 탭을 닫았다 다시 열면 새 코드가 아니라 같은 코드로 이어 감 (설정 창 버튼도 '이어 하기')
+    waitOnly = true;
+    await sw.evaluate(() => chrome.storage.local.set({ token: "", refreshToken: "", tokenExpires: 0 })); // 로그아웃한 상태에서 시작
+    const first = await ctx.newPage();
+    await first.goto(`chrome-extension://${new URL(sw.url()).host}/login.html`);
+    await first.waitForFunction(() => /\S/.test(document.getElementById("user-code").textContent), null, { timeout: 5000 });
+    const code1 = await first.textContent("#user-code");
+    await first.close();
+    const opts2 = await ctx.newPage();
+    await opts2.goto(`chrome-extension://${new URL(sw.url()).host}/options.html`);
+    await opts2.waitForFunction(() => document.getElementById("login").textContent.includes("이어 하기"), null, { timeout: 5000 });
+    await opts2.close();
+    const second = await ctx.newPage();
+    await second.goto(`chrome-extension://${new URL(sw.url()).host}/login.html`);
+    await second.waitForFunction(() => /\S/.test(document.getElementById("user-code").textContent), null, { timeout: 5000 });
+    assert.equal(await second.textContent("#user-code"), code1);
+    waitOnly = false; // 이제 승인됨 → 같은 탭에서 이어서 끝남
+    await second.waitForFunction(() => !document.getElementById("done").hidden, null, { timeout: 5000 });
+    await second.close();
     await opts.close();
   });
 } finally {

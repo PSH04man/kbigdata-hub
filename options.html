@@ -40,7 +40,8 @@
   .links a:hover { color: var(--link); text-decoration: underline; }
   .progress { margin-top: -10px; color: var(--link); font-weight: 600; } .progress[hidden], .conn[hidden] { display: none; }
   .conn { color: var(--link); font-weight: 600; } .conn.bad { color: var(--red); }
-  .login { margin-bottom: 14px; } .login[hidden], #token-field[hidden] { display: none; }
+  .login { margin-bottom: 6px; } .login[hidden], #token-field[hidden], .login-note[hidden] { display: none; }
+  .login-note { text-align: center; margin-bottom: 12px; }
   .who { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; color: var(--text); } .who[hidden] { display: none; }
   .who a, .who button { padding: 0; border: 0; background: none; color: var(--sub); font: inherit; font-size: 12px; text-decoration: none; cursor: pointer; }
   .who a { margin-left: auto; } .who a:hover, .who button:hover { color: var(--link); text-decoration: underline; }
@@ -58,6 +59,7 @@
   <p class="desc progress" id="progress" hidden></p>
 
 <button class="cta login" id="login" type="button">GitHub로 로그인</button>
+<p class="desc login-note" id="login-note">토큰 없이 GitHub 승인만으로 연결돼요. 고른 저장소에만 써요.</p>
 <p class="desc who" id="who" hidden><b>GitHub에 로그인됨</b><a id="install" target="_blank" rel="noopener">저장소 바꾸기 ↗</a><button type="button" id="logout">로그아웃</button></p>
 <div class="field" id="token-field">
   <label class="label" for="token">또는 GitHub 토큰 직접 넣기</label>

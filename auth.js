@@ -1,11 +1,11 @@
 // GitHub 로그인 (GitHub App 'K-BigData Hub'의 기기 로그인). background.js · options.js · login.js 가 같이 씀
 // 토큰은 8시간마다 바뀌고, 새로 받는 열쇠(refresh)는 6개월. 비밀 키가 필요 없어서 확장 안에서 다 됨 (2026-12-20 실제 확인)
-// github.com 은 CORS 를 안 열어 줘서, 로그인할 때 선택 권한(https://github.com/*)을 받아야 부를 수 있음
+// github.com 은 CORS 를 안 열어 줘서, 로그인할 때 선택 권한(https://github.com/login/*)을 받아야 부를 수 있음
 // 토큰을 새로 받는 일은 background(서비스 워커)만 함. 설정 창은 메시지 {type:"freshToken"} 으로 받아 감 (여러 창이 동시에 열쇠를 쓰지 않게)
 const AUTH = {
   CLIENT_ID: "Iv23liJv0g7iku6TVQIE", // 공개 값 (비밀 키 아님)
   INSTALL_URL: "https://github.com/apps/k-bigdata-hub/installations/new", // 앱이 쓸 저장소 고르기
-  ORIGINS: ["https://github.com/*"],
+  ORIGINS: ["https://github.com/login/*"], // 로그인 코드·토큰 주소만 (그 밖의 github.com 페이지는 건드리지 않음)
   RELOGIN: "GitHub 로그인이 끝났어요. 설정에서 'GitHub로 로그인'을 다시 눌러 주세요.",
   NOT_PICKED: "이 저장소는 아직 앱에 고르지 않았어요. 설정의 '저장소 바꾸기'에서 이 저장소를 추가해 주세요.",
   setup: text => Object.assign(new Error(text), { setup: true }), // 설정 창에서 고칠 수 있는 오류

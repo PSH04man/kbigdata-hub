@@ -46,7 +46,7 @@ README에 문제와 예제를 넣기 싫으면 설정에서 끄면 돼요.
 ## 권한 사유 (심사 양식의 "권한 정당성" 칸)
 - storage: 사용자가 입력한 GitHub 토큰, 저장소·브랜치·폴더 설정, 파일 이름 규칙, 화면 테마를 사용자 브라우저(chrome.storage.local)에 저장하기 위해 사용합니다. 개발자 서버로는 보내지 않습니다.
 - 호스트: portal.k-bigdata.kr/coding.html: 문제 번호·제목·문제 문장·입출력 예제와 사용자가 작성한 답을 읽고, 자동 채점 결과와 '맞혔어요' 클릭을 감지하는 콘텐츠 스크립트에 필요합니다. api.github.com: 사용자의 저장소에서 같은 문제의 풀이 파일을 확인하고, 답 파일과 README를 올리는 데 필요합니다.
-- 선택 호스트 권한 github.com (1.9.0부터): 사용자가 'GitHub로 로그인'을 누를 때만 요청합니다. GitHub App 기기 로그인(device flow)으로 로그인 코드를 받고(login/device/code), 사용자 토큰을 받거나 갱신하는(login/oauth/access_token) 데 필요합니다. 다른 github.com 페이지는 읽지 않습니다.
+- 선택 호스트 권한 github.com/login/* (1.9.0부터, 1.9.1에서 로그인 주소로 좁힘): 사용자가 'GitHub로 로그인'을 누를 때만 요청합니다. GitHub App 기기 로그인(device flow)으로 로그인 코드를 받고(login/device/code), 사용자 토큰을 받거나 갱신하는(login/oauth/access_token) 데 필요합니다. 다른 github.com 페이지는 읽지 않습니다.
 - contextMenus: 확장 아이콘 우클릭 메뉴에 '개발자에게 의견 보내기'와 지금 버전 줄을 넣기 위해 사용합니다.
 - 원격 코드 사용: 없음
 

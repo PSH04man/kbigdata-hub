@@ -12,17 +12,29 @@
   .err { color: var(--red); font-weight: 600; }
   select { width: 100%; height: 44px; margin-bottom: 12px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--fill); color: var(--text); font: inherit; }
   .done { color: var(--link); font-weight: 700; }
+  .about { margin: -6px 0 16px; padding: 12px 14px; border-radius: 12px; background: var(--fill); font-size: 13px; color: var(--body); }
+  .about summary { cursor: pointer; font-weight: 600; color: var(--text); }
+  .about ul { margin: 8px 0 0; padding-left: 18px; } .about li + li { margin-top: 4px; } .about a { color: var(--link); }
 </style>
 <h1>GitHub 로그인</h1>
 <p class="desc">토큰을 만들 필요 없이, GitHub에서 승인만 누르면 돼요.</p>
+<details class="about">
+  <summary>이게 뭔가요? 안전한가요?</summary>
+  <ul>
+    <li>확장은 <b>내가 고른 저장소의 파일을 읽고 쓰는 것</b>만 할 수 있어요. 비밀번호와 이메일은 몰라요.</li>
+    <li>GitHub 화면의 'Act on your behalf'는 고른 저장소에 <b>내 이름으로 커밋</b>한다는 뜻이에요.</li>
+    <li>로그인 정보는 이 브라우저에만 있어요. 확장을 만든 사람도 볼 수 없어요.</li>
+    <li>끊으려면 설정의 '로그아웃'을 누르세요. 완전히 끊으려면 GitHub의 <a href="https://github.com/settings/installations" target="_blank" rel="noopener">설치한 앱 목록</a>에서 K-BigData Hub를 지우면 돼요.</li>
+  </ul>
+</details>
 
 <section id="allow" hidden>
-  <p class="desc">GitHub 로그인 화면과 이야기하려면 크롬의 허락이 한 번 필요해요.</p>
+  <p class="desc">GitHub 로그인 화면과 이야기하려면 크롬의 허락이 한 번 필요해요. 크롬은 'github.com의 데이터 읽기 및 변경'이라고 보여 주지만, 로그인 코드와 토큰을 받는 데만 써요.</p>
   <button class="cta" id="allow-btn" type="button">허락하고 시작하기</button>
 </section>
 
 <section id="code" hidden>
-  <ol><li>아래 버튼을 누르면 코드가 복사되고 GitHub가 열려요.</li><li>코드를 붙여 넣고 <b>Continue</b> → <b>Authorize</b>를 눌러요.</li><li><b>이 탭은 닫지 마세요.</b> 승인하면 여기서 저절로 넘어가요.</li></ol>
+  <ol><li>아래 버튼을 누르면 코드가 복사되고 GitHub가 열려요.</li><li>코드를 붙여 넣고 <b>Continue</b> → <b>Authorize</b>를 눌러요.</li><li>승인하면 이 탭이 저절로 넘어가요. 실수로 닫았다면 15분 안에 다시 '로그인'을 누르면 이어져요.</li></ol>
   <div class="code" id="user-code"></div>
   <button class="cta" id="open-btn" type="button">코드 복사하고 GitHub 열기</button>
   <p class="wait" id="code-wait">GitHub에서 승인하기를 기다리는 중…</p>
