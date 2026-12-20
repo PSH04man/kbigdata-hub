@@ -57,10 +57,10 @@ README에 문제와 예제를 넣기 싫으면 설정에서 끄면 돼요.
 500자 제한. 1.9.0 제출본:
 
 ```text
-Works only on portal.k-bigdata.kr (student portal, login required), so reviewers cannot access it. Source: https://github.com/PSH04man/kbigdata-hub
-1. In options, click "GitHub로 로그인" (GitHub App device flow; github.com permission is asked then) and pick a repo, or save a fine-grained token (Contents: read/write) and owner/repo.
-2. Solve a problem, click "코드 실행 · 자동 채점" (run & grade) until "정답" (correct). Ubuntu: click "맞혔어요".
-3. Confirm the file name, click "올리기" (Upload).
+Works only on portal.k-bigdata.kr (student portal, login required). Source: https://github.com/PSH04man/kbigdata-hub
+1. In options, click "GitHub로 로그인" (device flow; asks github.com permission) and pick a repo, or save a token (Contents: write) and owner/repo.
+2. Solve a problem, click "코드 실행 · 자동 채점" until "정답". Ubuntu: click "맞혔어요".
+3. Confirm the file name, click "올리기".
 4. One commit adds the code and README.md.
 Guide: https://psh04man.github.io/kbigdata-hub-site/
 ```
